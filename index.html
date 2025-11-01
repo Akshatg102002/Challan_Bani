@@ -1,0 +1,2139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Challan & GRN ERP System</title>
+  <link rel="icon" type="image/png"
+    href="//baniwomen.com/cdn/shop/files/baniwomen-icon.png?crop=center&height=32&v=1706881484&width=32">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <style>
+    body {
+      background-color: #f0f2f5;
+    }
+
+    .container {
+      max-width: 1600px;
+    }
+
+    .card {
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.05);
+      border-radius: 0;
+    }
+
+    .nav-link.active {
+      background-color: #0d6efd !important;
+      color: white !important;
+    }
+
+    #records-tab-content .nav-link.active {
+      background-color: #f0f2f5 !important;
+      color: #0d6efd !important;
+      border-bottom: 2px solid #0d6efd;
+      border-radius: 0;
+    }
+
+    .form-control,
+    .form-select,
+    .btn {
+      border-radius: 0;
+    }
+
+    .progress-bar-container {
+      height: 15px;
+      background-color: #e9ecef;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background-color: #0d6efd;
+    }
+
+    #loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(255, 255, 255, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1050;
+      visibility: hidden;
+      opacity: 0;
+      transition: visibility 0s, opacity 0.5s linear;
+    }
+
+    #loading-overlay.visible {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .table-responsive {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    #pills-records .table {
+      font-size: 0.875rem;
+    }
+
+    #pills-records .table th,
+    #pills-records .table td {
+      padding: 0.5rem;
+    }
+
+    .sku-cell {
+      max-width: 200px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #challanRecordsTableBody tr,
+    #grnRecordsTableBody tr {
+      cursor: pointer;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+
+      #print-area,
+      #print-area * {
+        visibility: visible;
+      }
+
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+
+      .no-print {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="loading-overlay">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div class="container my-5">
+    <h1 class="text-center mb-5">Bani Challan & GRN Management</h1>
+    <div class="mb-4">
+      <!-- <div class="btn-group w-100" role="group" aria-label="Dashboard Navigation">
+        <a href="https://akshatg102002.github.io/BaniChallan/" class="btn btn-dark">
+          <i class="bi bi-receipt-cutoff me-1"></i> Challan & GRN ERP
+        </a>
+      </div>
+    </div> -->
+    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="pills-challan-tab" data-bs-toggle="pill" data-bs-target="#pills-challan"
+          type="button" role="tab" aria-controls="pills-challan" aria-selected="true">Issue Challan</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pills-grn-tab" data-bs-toggle="pill" data-bs-target="#pills-grn" type="button"
+          role="tab" aria-controls="pills-grn" aria-selected="false">Receive GRN</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pills-records-tab" data-bs-toggle="pill" data-bs-target="#pills-records"
+          type="button" role="tab" aria-controls="pills-records" aria-selected="false">View Records</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pills-refresh-tab" type="button" role="tab" aria-selected="false"
+          onclick="window.location.reload();">Refresh</button>
+      </li>
+    </ul>
+
+
+    <div class="tab-content" id="pills-tabContent">
+      <div class="tab-pane fade show active" id="pills-challan" role="tabpanel" aria-labelledby="pills-challan-tab"
+        tabindex="0">
+        <div class="card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4">Create New Challan</h2>
+            <button class="btn btn-secondary btn-sm" id="resetChallanForm">Reset Form</button>
+          </div>
+
+          <div class="mb-3">
+            <label for="vendorNameChallan" class="form-label">Vendor Name</label>
+            <input type="text" class="form-control" id="vendorNameChallan" placeholder="Enter vendor name">
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label for="challanNo" class="form-label">Auto Challan No.</label>
+              <div class="input-group">
+                <input type="text" class="form-control" id="challanNo" readonly>
+                <button class="btn btn-secondary" type="button" id="editChallanNoBtn">Edit</button>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label for="issueChallanNo" class="form-label">Issue Challan No. (Offline)</label>
+              <input type="text" class="form-control" id="issueChallanNo" placeholder="e.g., 123">
+            </div>
+            <div class="col-md-3">
+              <label for="challanDate" class="form-label">Date</label>
+              <input type="date" class="form-control" id="challanDate">
+            </div>
+            <div class="col-md-3">
+              <label for="totalQtyChallan" class="form-label">Total Quantity Issued</label>
+              <input type="number" class="form-control" id="totalQtyChallan" value="0" readonly>
+            </div>
+          </div>
+
+          <div id="challanItemsContainer" class="mb-4">
+          </div>
+
+          <div class="mb-3 form-check">
+            <input type="checkbox" class="form-check-input" id="showRateChallan">
+            <label class="form-check-label" for="showRateChallan">Show Rate on Challan</label>
+          </div>
+
+          <div class="d-grid mb-3">
+            <button class="btn btn-success" id="addNewChallanItem">Add New Item</button>
+          </div>
+
+          <div class="d-flex justify-content-end">
+            <button class="btn btn-primary" id="issueChallanBtn">Issue Challan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="pills-grn" role="tabpanel" aria-labelledby="pills-grn-tab" tabindex="0">
+        <div class="card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4">Receive GRN</h2>
+            <button class="btn btn-secondary btn-sm" id="resetGRNForm">Reset Form</button>
+          </div>
+
+          <div class="mb-3">
+            <label for="grnType" class="form-label">GRN Type</label>
+            <select class="form-select" id="grnType">
+              <option value="fromChallan">Receive from Existing Challan</option>
+              <option value="manual">Create GRN Manually</option>
+            </select>
+          </div>
+
+          <div id="grnFromChallanFields">
+            <div class="row g-3 mb-3">
+              <div class="col-md-5">
+                <label for="challanSearch" class="form-label">Search Challan by No. or Vendor</label>
+                <input class="form-control" list="challanOptions" id="challanSearch" placeholder="Type to search...">
+                <datalist id="challanOptions"></datalist>
+              </div>
+              <div class="col-md-4">
+                <label for="receivingChallanNo" class="form-label">Receiving Challan No. (Vendor's)</label>
+                <input type="text" class="form-control" id="receivingChallanNo" placeholder="Enter vendor's challan no.">
+              </div>
+              <div class="col-md-3">
+                <label for="grnFromChallanDate" class="form-label">GRN Date</label>
+                <input type="date" class="form-control" id="grnFromChallanDate">
+              </div>
+            </div>
+            <div id="selectedChallanDetails" class="mb-4"></div>
+          </div>
+
+          <div id="grnManualFields" style="display: none;">
+            <div class="mb-3">
+              <label for="receivingChallanNoManual" class="form-label">Receiving Challan No. (Vendor's)</label>
+              <input type="text" class="form-control" id="receivingChallanNoManual"
+                placeholder="Enter vendor's challan number (Optional)">
+            </div>
+            <div class="mb-3">
+              <label for="vendorNameGRN" class="form-label">Vendor Name</label>
+              <input type="text" class="form-control" id="vendorNameGRN" placeholder="Enter vendor name">
+            </div>
+            <div class="mb-3">
+              <label for="grnDate" class="form-label">Date</label>
+              <input type="date" class="form-control" id="grnDate">
+            </div>
+            <div id="grnItemsContainer" class="mb-4"></div>
+            <button class="btn btn-success mb-3" id="addNewGRNItem">Add New Item</button>
+          </div>
+
+          <div class="mb-3 form-check">
+            <input type="checkbox" class="form-check-input" id="showRateGRN" checked>
+            <label class="form-check-label" for="showRateGRN">Show Rate on GRN</label>
+          </div>
+
+          <div class="d-flex justify-content-end">
+            <button class="btn btn-primary" id="receiveGRNBtn">Receive GRN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="pills-records" role="tabpanel" aria-labelledby="pills-records-tab" tabindex="0">
+        <div class="card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4">Records Management</h2>
+            <div class="no-print">
+              <button class="btn btn-secondary btn-sm" id="refreshRecords">Refresh Records</button>
+              <button class="btn btn-info btn-sm text-white" id="exportRecords">Export Data</button>
+            </div>
+          </div>
+
+          <h5 class="h6">Filters</h5>
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label for="recordsDateFilter" class="form-label">Date Range</label>
+              <select class="form-select" id="recordsDateFilter">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="mtd">This Month</option>
+                <option value="custom">Custom Range</option>
+              </select>
+            </div>
+            <div class="col-md-3" id="customDateRangeContainer" style="display: none;">
+              <label class="form-label">Custom Dates</label>
+              <div class="input-group">
+                <input type="date" class="form-control" id="startDateFilter">
+                <input type="date" class="form-control" id="endDateFilter">
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label for="statusFilter" class="form-label">Status Filter</label>
+              <select class="form-select" id="statusFilter">
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="partially_received">Partially Received</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="recordsVendorFilter" class="form-label">Vendor Filter</label>
+              <input type="text" class="form-control" id="recordsVendorFilter" placeholder="Search by vendor">
+            </div>
+            <div class="col-md-3">
+              <label for="recordsSkuFilter" class="form-label">SKU Filter</label>
+              <input type="text" class="form-control" id="recordsSkuFilter" placeholder="Search by SKU">
+            </div>
+          </div>
+
+          <h5 class="h6 mt-4">Statistics (Based on Filters)</h5>
+          <div class="row g-3 mb-4">
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Total Challans</h6>
+                <h4 class="h4" id="totalChallans">0</h4>
+              </div>
+            </div>
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Total GRNs</h6>
+                <h4 class="h4" id="totalGrns">0</h4>
+              </div>
+            </div>
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Pending</h6>
+                <h4 class="h4" id="pendingChallans">0</h4>
+              </div>
+            </div>
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Completed</h6>
+                <h4 class="h4" id="completedChallans">0</h4>
+              </div>
+            </div>
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Total Issued Qty</h6>
+                <h4 class="h4" id="totalIssuedQty">0</h4>
+              </div>
+            </div>
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Total Received Qty</h6>
+                <h4 class="h4" id="totalReceivedQty">0</h4>
+              </div>
+            </div>
+            <div class="col-lg col-md-4 col-6 mb-3">
+              <div class="card p-3 text-center h-100">
+                <h6 class="mb-0">Total Issued Amt</h6>
+                <h4 class="h4" id="totalIssuedAmount">₹0</h4>
+              </div>
+            </div>
+          </div>
+
+          <h5 class="h6 mt-4">Vendor Pending Summary (Based on Filters)</h5>
+          <div class="table-responsive mb-4" style="max-height: 200px;">
+            <table class="table table-sm table-striped">
+              <thead>
+                <tr>
+                  <th>Vendor</th>
+                  <th>Issued Qty</th>
+                  <th>Received Qty</th>
+                  <th>Pending Qty</th>
+                </tr>
+              </thead>
+              <tbody id="vendorPendingBody">
+                <tr>
+                  <td colspan="4" class="text-center">No pending items.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+
+          <ul class="nav nav-tabs" id="records-tab" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="challan-records-tab" data-bs-toggle="tab"
+                data-bs-target="#challan-records" type="button" role="tab" aria-controls="challan-records"
+                aria-selected="true">Challan Records</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="grn-records-tab" data-bs-toggle="tab" data-bs-target="#grn-records"
+                type="button" role="tab" aria-controls="grn-records" aria-selected="false">GRN Records</button>
+            </li>
+          </ul>
+
+          <div class="tab-content" id="records-tab-content">
+            <div class="tab-pane fade show active" id="challan-records" role="tabpanel"
+              aria-labelledby="challan-records-tab">
+              <div class="table-responsive">
+                <table class="table table-striped table-hover mt-3">
+                  <thead>
+                    <tr>
+                      <th>Challan No.</th>
+                      <th>Issue Challan No.</th>
+                      <th>Vendor</th>
+                      <th>Date Issued</th>
+                      <th>Completion Date</th>
+                      <th>Items</th>
+                      <th>SKUs Included</th>
+                      <th>Qty Issued</th>
+                      <th>Qty Received</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="challanRecordsTableBody">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="tab-pane fade" id="grn-records" role="tabpanel" aria-labelledby="grn-records-tab">
+              <div class="table-responsive">
+                <table class="table table-striped table-hover mt-3">
+                  <thead>
+                    <tr>
+                      <th>GRN No.</th>
+                      <th>Challan Ref</th>
+                      <th>Vendor Challan</th>
+                      <th>Vendor</th>
+                      <th>Date</th>
+                      <th>Items</th>
+                      <th>SKUs Included</th>
+                      <th>Total Qty Rcvd</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="grnRecordsTableBody">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+
+  <div class="modal fade" id="recordDetailsModal" tabindex="-1" aria-labelledby="recordDetailsModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recordDetailsModalLabel">Record Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="recordDetailsModalBody">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="exportModalLabel">Export Detailed Report</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="exportStartDate" class="form-label">Start Date</label>
+              <input type="date" class="form-control" id="exportStartDate">
+            </div>
+            <div class="col-md-6">
+              <label for="exportEndDate" class="form-label">End Date</label>
+              <input type="date" class="form-control" id="exportEndDate">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Vendors</label>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="checkAllVendors" checked>
+                <label class="form-check-label" for="checkAllVendors">All Vendors</label>
+              </div>
+              <div id="exportVendorList" class="mt-2"
+                style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;">
+                </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="generateExportBtn">Generate & Download CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+
+  <script type="module">
+    // Firebase v12 Imports
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, runTransaction, FieldValue, deleteField } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+    // NEW Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyBw00Q_nZ30yayE4S6qLAsjSjhnuegviz4",
+      authDomain: "challan-bani.firebaseapp.com",
+      projectId: "challan-bani",
+      storageBucket: "challan-bani.firebasestorage.app",
+      messagingSenderId: "80468724821",
+      appId: "1:80468724821:web:bde67fd306ab8d8357d8dc",
+      measurementId: "G-VPLKSPQYXC"
+    };
+
+    // Canvas-provided global variables
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfigFromCanvas = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : firebaseConfig;
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfigFromCanvas);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const analytics = getAnalytics(app); // Initialize Analytics
+    let userId = null;
+
+    // Global cache for records to avoid re-fetching
+    let allChallans = [];
+    let allGrns = [];
+    let currentItemSizeContainer = null;
+    let detailsModal = null;
+    let exportModal = null;
+
+
+    async function authenticateUser() {
+      try {
+        if (initialAuthToken) {
+          await signInWithCustomToken(auth, initialAuthToken);
+        } else {
+          await signInAnonymously(auth);
+        }
+        userId = auth.currentUser.uid;
+        console.log("User authenticated with ID:", userId);
+      } catch (error) {
+        console.error("Firebase authentication failed:", error);
+      }
+    }
+
+    let lastChallanNumber = null;
+    let lastGrnNumber = null;
+
+    function getChallanCollectionRef() {
+      return collection(db, `/artifacts/${appId}/public/data/challans`);
+    }
+
+    function getGrnCollectionRef() {
+      return collection(db, `/artifacts/${appId}/public/data/grns`);
+    }
+
+    // MODIFIED Challan Number Generation
+    function generateNextChallanNumber(lastNumber) {
+      const today = new Date();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const prefix = month; // Prefix is just the month (e.g., "11")
+      let serial = 1;
+
+      if (lastNumber && lastNumber.startsWith(prefix)) {
+        serial = parseInt(lastNumber.slice(2), 10) + 1; // Get number after "11"
+      }
+      return `${prefix}${String(serial).padStart(2, '0')}`; // e.g., 1101
+    }
+
+    function generateNextGrnNumber(lastNumber) {
+      let serial = 1;
+      if (lastNumber && lastNumber.startsWith('GRN')) {
+        serial = parseInt(lastNumber.slice(3), 10) + 1;
+      }
+      return `GRN${String(serial).padStart(4, '0')}`;
+    }
+
+    async function getDocumentCounters() {
+      const counterDocRef = doc(db, `/artifacts/${appId}/public/data/counters/main`);
+      const counterDoc = await getDoc(counterDocRef);
+      if (counterDoc.exists()) {
+        const data = counterDoc.data();
+        lastChallanNumber = data.lastChallanNumber || null;
+        lastGrnNumber = data.lastGrnNumber || null;
+      }
+    }
+
+    async function updateChallanCounter(newNumber) {
+      const counterDocRef = doc(db, `/artifacts/${appId}/public/data/counters/main`);
+      await setDoc(counterDocRef, { lastChallanNumber: newNumber }, { merge: true });
+    }
+
+    async function updateGrnCounter(newNumber) {
+      const counterDocRef = doc(db, `/artifacts/${appId}/public/data/counters/main`);
+      await setDoc(counterDocRef, { lastGrnNumber: newNumber }, { merge: true });
+    }
+
+    function showLoading() {
+      document.getElementById('loading-overlay').classList.add('visible');
+    }
+
+    function hideLoading() {
+      document.getElementById('loading-overlay').classList.remove('visible');
+    }
+
+    function updateTotalChallanQuantity() {
+      let total = 0;
+      document.querySelectorAll('#challanItemsContainer .item-row').forEach(row => {
+        row.querySelectorAll('.size-qty-input').forEach(input => {
+          const qty = parseInt(input.value, 10) || 0;
+          total += qty;
+        });
+      });
+      document.getElementById('totalQtyChallan').value = total;
+    }
+
+    function createSizeInput(container, sizeName = '', value = 0, isGrnInput = false, issuedQty = 0) {
+      const col = document.createElement('div');
+      col.classList.add('col-6', 'col-sm-4', 'col-md-2');
+      let labelHtml = `<label class="form-label">${sizeName}</label>`;
+      let inputHtml = '';
+
+      if (isGrnInput) {
+        inputHtml = `
+                <input type="number" class="form-control challan-qty-input" data-size="${sizeName}" value="${issuedQty}" readonly>
+                <input type="number" class="form-control grn-qty-input mt-1" data-size="${sizeName}" placeholder="Rec Qty" value="${value}">
+            `;
+      } else {
+        inputHtml = `<input type="number" class="form-control size-qty-input" data-size="${sizeName}" value="${value}">`;
+      }
+
+      col.innerHTML = `${labelHtml}${inputHtml}`;
+
+      if (!isGrnInput) {
+        col.querySelector('.size-qty-input').addEventListener('input', updateTotalChallanQuantity);
+      }
+
+      container.appendChild(col);
+    }
+
+    function createItemForm(container, isGRN = false, itemData = null, challanItemData = null) {
+      const itemRow = document.createElement('div');
+      itemRow.classList.add('card', 'p-3', 'mb-3', 'item-row');
+      const itemIndex = container.querySelectorAll('.item-row').length + 1;
+
+      let sizeInputsHtml = '';
+      const sizesToDisplay = new Set();
+      const defaultSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL"];
+
+      if (itemData && itemData.sizes) Object.keys(itemData.sizes).forEach(size => sizesToDisplay.add(size));
+      if (isGRN && itemData && itemData.receivedSizes) Object.keys(itemData.receivedSizes).forEach(size => sizesToDisplay.add(size));
+      defaultSizes.forEach(size => sizesToDisplay.add(size));
+
+      sizesToDisplay.forEach(size => {
+        let sizeValue = 0, issuedQty = 0;
+        if (itemData) {
+          if (isGRN) {
+            sizeValue = itemData.receivedSizes ? itemData.receivedSizes[size] || 0 : 0;
+            if (challanItemData && challanItemData.sizes) issuedQty = challanItemData.sizes[size] || 0;
+          } else {
+            sizeValue = itemData.sizes ? itemData.sizes[size] || 0 : 0;
+          }
+        }
+
+        if (isGRN) {
+          sizeInputsHtml += `
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <label class="form-label">${size}</label>
+                                <input type="number" class="form-control challan-qty-input" data-size="${size}" value="${issuedQty}" readonly>
+                                <input type="number" class="form-control grn-qty-input mt-1" data-size="${size}" placeholder="Rec Qty" value="${sizeValue}">
+                            </div>`;
+        } else {
+          sizeInputsHtml += `
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <label class="form-label">${size}</label>
+                                <input type="number" class="form-control size-qty-input" data-size="${size}" value="${sizeValue}">
+                            </div>`;
+        }
+      });
+
+      const isFromExistingChallan = isGRN && challanItemData;
+      itemRow.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="h6">Item ${itemIndex}</h5>
+                    <button type="button" class="btn btn-danger btn-sm remove-item">Remove</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-3"><label class="form-label">SKU Code</label><input type="text" class="form-control item-sku" placeholder="SKU Code" value="${itemData ? itemData.sku : ''}"></div>
+                    <div class="col-md-6 col-lg-3"><label class="form-label">Color</label><input type="text" class="form-control item-color" placeholder="Color" value="${itemData ? itemData.color : ''}"></div>
+                    <div class="col-md-6 col-lg-3"><label class="form-label">Type</label><input type="text" class="form-control item-type" placeholder="Type" value="${itemData ? itemData.type : ''}"></div>
+                    <div class="col-md-6 col-lg-3"><label class="form-label">Rate</label><input type="number" class="form-control item-rate" value="${itemData ? itemData.rate : 1}" step="0.01"></div>
+                    <div class="col-md-6 col-lg-3"><label class="form-label">Remarks</label><input type="text" class="form-control item-remarks" placeholder="Remarks" value="${itemData ? itemData.remarks : ''}"></div>
+                </div>
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label mb-0">Size-wise Quantities</label>
+                        ${!isFromExistingChallan ? `<button class="btn btn-secondary btn-sm add-size-btn" type="button">Add Size</button>` : ''}
+                    </div>
+                    <div class="row g-2 size-qty-container">${sizeInputsHtml}</div>
+                </div>`;
+      
+      const addSizeBtn = itemRow.querySelector('.add-size-btn');
+      if (addSizeBtn) {
+        addSizeBtn.addEventListener('click', () => {
+          currentItemSizeContainer = itemRow.querySelector('.size-qty-container');
+          var addSizeModal = new bootstrap.Modal(document.getElementById('addSizeModal'));
+          addSizeModal.show();
+        });
+      }
+
+      if (isGRN) {
+        if (challanItemData) itemRow.querySelector('.remove-item').style.display = 'none';
+      } else {
+        itemRow.querySelector('.remove-item').addEventListener('click', () => {
+          itemRow.remove();
+          updateTotalChallanQuantity();
+        });
+        itemRow.querySelectorAll('.size-qty-input').forEach(input => input.addEventListener('input', updateTotalChallanQuantity));
+      }
+      container.appendChild(itemRow);
+    }
+
+
+    function populatePrintArea(data, type, showRate = false) {
+      const printArea = document.getElementById('print-area');
+      const originalTitle = document.title;
+      let content = '';
+      const logoUrl = "https://baniwomen.com/cdn/shop/files/Bani_Women_Logo_-_Final.pdf_193_x_60_px_ff33a7dd-f461-448d-91d3-5282e4fd0fce.png";
+
+      if (type === 'challan') {
+        document.title = data.challanNo;
+        let challanItemsHtml = '';
+        let totalQtyIssued = 0;
+        let totalAmount = 0;
+
+        data.items.forEach((item) => {
+          Object.entries(item.sizes).forEach(([size, qty]) => {
+            if (qty > 0) {
+              const itemAmount = qty * item.rate;
+              totalQtyIssued += qty;
+              totalAmount += itemAmount;
+              challanItemsHtml += `
+                                <tr class="text-center">
+                                    <td style="font-size: 12px; font-weight: 600;">${item.sku}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${item.color}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${item.type}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${size}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${qty}</td>
+                                    ${showRate ? `<td style="font-size: 12px; font-weight: 600;">${item.rate}</td>` : ''}
+                                    <td style="font-size: 12px; font-weight: 600;">${item.remarks}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${showRate ? itemAmount.toFixed(2) : ''}</td>
+                                </tr>`;
+            }
+          });
+        });
+
+        content = `
+                <div class="p-5">
+                    <div class="text-center mb-5">
+                        <img src="${logoUrl}" alt="Company Logo" class="mb-3" style="max-height: 60px;" />
+                        <h1 class="h3 fw-bold">Chestaa Apparels India Pvt. Ltd.</h1>
+                        <p class="mb-0">Manufacture & Exporter of Fashion Garments</p>
+                        <p class="mb-0 text-small" style="font-size: 12px;font-weight:bold;">Plot no 72, 3rd floor, Bagdola, Near Radha Krishna Mandir, Sector 8, Dwarka, New Delhi 110077</p>
+                        <h2 class="h4 mt-4">Job Order Issue (Challan)</h2>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6"><strong>Challan No.:</strong> ${data.challanNo}</div>
+                        <div class="col-6"><strong>Issue Challan No.:</strong> ${data.issueChallanNo || 'N/A'}</div>
+                        <div class="col-6"><strong>M/s:</strong> ${data.vendorName}</div>
+                        <div class="col-6"><strong>Dated:</strong> ${data.date}</div>
+                    </div>
+                   <table class="table table-bordered">
+                        <thead>
+                            <tr class="text-center">
+                                <th style="font-size: 12px; font-weight: 600;">SKU</th>
+                                <th style="font-size: 12px; font-weight: 600;">COLOR</th>
+                                <th style="font-size: 12px; font-weight: 600;">TYPE</th>
+                                <th style="font-size: 12px; font-weight: 600;">SIZE</th>
+                                <th style="font-size: 12px; font-weight: 600;">QTY.</th>
+                                ${showRate ? `<th style="font-size: 12px; font-weight: 600;">RATE</th>` : ''}
+                                <th style="font-size: 12px; font-weight: 600;">REMARKS</th>
+                                <th style="font-size: 12px; font-weight: 600;">AMOUNT</th>
+                            </tr>
+                        </thead>
+                        <tbody>${challanItemsHtml}</tbody>
+                    </table>
+                    <div class="d-flex justify-content-end mt-4">
+                        <strong>Total Quantity Issued: ${totalQtyIssued}</strong>
+                        ${showRate ? `<strong class="ms-5">Total Amount: ₹${totalAmount.toFixed(2)}</strong>` : ''}
+                    </div>
+                </div>`;
+
+      } else if (type === 'grn') {
+        document.title = data.grnNo;
+        let grnItemsHtml = '';
+        let totalQtyReceived = 0;
+        let totalAmount = 0;
+
+        data.items.forEach((item) => {
+          Object.entries(item.receivedSizes).forEach(([size, qty]) => {
+            if (qty > 0) {
+              const itemAmount = qty * item.rate;
+              totalQtyReceived += qty;
+              totalAmount += itemAmount;
+              grnItemsHtml += `
+                                <tr class="text-center">
+                                    <td style="font-size: 12px; font-weight: 600;">${item.sku}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${item.color}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${item.type}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${size}</td>
+                                    <td style="font-size: 12px; font-weight: 600;">${qty}</td>
+                                    ${showRate ? `<td style="font-size: 12px; font-weight: 600;">${item.rate}</td>` : ''}
+                                    <td style="font-size: 12px; font-weight: 600;">${showRate ? itemAmount.toFixed(2) : ''}</td>
+                                </tr>`;
+            }
+          });
+        });
+
+        content = `
+                <div class="p-5">
+                    <div class="text-center mb-5">
+                        <img src="${logoUrl}" alt="Bani Women" class="mb-3" style="max-height: 60px;" />
+                        <h1 class="h3 fw-bold">Chestaa Apparels India Pvt. Ltd.</h1>
+                        <p class="mb-0">Manufacture & Exporter of Fashion Garments</p>
+                        <p class="mb-0 text-small" style="font-size: 12px;font-weight:bold;">Plot no 72, 3rd floor, Bagdola, Near Radha Krishna Mandir, Sector 8, Dwarka, New Delhi 110077</p>
+                        <h2 class="h4 mt-4">Goods Receipt Note (GRN)</h2>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6"><strong>GRN No.:</strong> ${data.grnNo}</div>
+                        <div class="col-6"><strong>Vendor Challan No.:</strong> ${data.receivingChallanNo || 'N/A'}</div>
+                        <div class="col-6"><strong>Challan Ref No.:</strong> ${data.challanRefNo || 'N/A'}</div>
+                        <div class="col-6"><strong>M/s:</strong> ${data.vendorName}</div>
+                        <div class="col-6"><strong>Dated:</strong> ${data.date}</div>
+                    </div>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr class="text-center">
+                                <th style="font-size: 12px; font-weight: 600;">SKU</th>
+                                <th style="font-size: 12px; font-weight: 600;">COLOR</th>
+                                <th style="font-size: 12px; font-weight: 600;">TYPE</th>
+                                <th style="font-size: 12px; font-weight: 600;">SIZE</th>
+                                <th style="font-size: 12px; font-weight: 600;">RECEIVED QTY.</th>
+                                ${showRate ? `<th style="font-size: 12px; font-weight: 600;">RATE</th>` : ''}
+                                <th style="font-size: 12px; font-weight: 600;">AMOUNT</th>
+                            </tr>
+                        </thead>
+                        <tbody>${grnItemsHtml}</tbody>
+                    </table>
+                    <div class="d-flex justify-content-end mt-4">
+                        <strong>Total Quantity Received: ${totalQtyReceived}</strong>
+                        ${showRate ? `<strong class="ms-5">Total Amount: ₹${totalAmount.toFixed(2)}</strong>` : ''}
+                    </div>
+                    <p class="mt-5 text-center fst-italic">This is a digitally signed document and does not require a manual signature.</p>
+                </div>`;
+      }
+
+      printArea.innerHTML = content;
+      window.print();
+      setTimeout(() => { document.title = originalTitle; }, 500);
+    }
+
+    async function saveChallanToFirestore(challanData) {
+      // showLoading() is already called by the button listener
+      const challanCollection = getChallanCollectionRef();
+      try {
+        await addDoc(challanCollection, challanData);
+        alert(`Challan ${challanData.challanNo} created successfully!`);
+        const showRate = document.getElementById('showRateChallan').checked;
+        document.getElementById('resetChallanForm').click();
+        populatePrintArea(challanData, 'challan', showRate);
+      } catch (error) {
+        console.error("Error saving challan:", error);
+        alert(`Error saving challan: ${error.message}`);
+      } finally {
+        hideLoading();
+        document.getElementById('issueChallanBtn').disabled = false;
+      }
+    }
+
+    async function saveGRNToFirestore(grnData) {
+      // showLoading() is already called by the button listener
+      const grnCollection = getGrnCollectionRef();
+      try {
+        const showRate = document.getElementById('showRateGRN').checked;
+        await addDoc(grnCollection, grnData);
+        alert(`GRN ${grnData.grnNo} created successfully!`);
+        document.getElementById('resetGRNForm').click();
+        populatePrintArea(grnData, 'grn', showRate);
+      } catch (error) {
+        console.error("Error saving GRN:", error);
+        alert(`Error saving GRN: ${error.message}`);
+      } finally {
+        hideLoading();
+        document.getElementById('receiveGRNBtn').disabled = false;
+      }
+    }
+
+    async function fetchChallansForGRN() {
+      showLoading();
+      const datalist = document.getElementById('challanOptions');
+      datalist.innerHTML = '';
+      const challanCollection = getChallanCollectionRef();
+      const challanQuery = query(challanCollection, where('status', '!=', 'Completed'));
+      try {
+        const challanSnapshot = await getDocs(challanQuery);
+        challanSnapshot.forEach(doc => {
+          const challan = doc.data();
+          const option = document.createElement('option');
+          option.value = `${challan.challanNo} - ${challan.vendorName} - ${challan.date}`;
+          option.dataset.id = doc.id;
+          datalist.appendChild(option);
+        });
+      } catch (error) {
+        console.error("Error fetching challans for GRN:", error);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function deleteChallan(docId) {
+      showLoading();
+      const docRef = doc(db, `/artifacts/${appId}/public/data/challans/${docId}`);
+      try {
+        await deleteDoc(docRef);
+        alert("Challan deleted successfully!");
+      } catch (error) {
+        console.error("Error deleting challan:", error);
+        alert(`Error deleting challan: ${error.message}`);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function deleteGRN(docId) {
+      showLoading();
+      const docRef = doc(db, `/artifacts/${appId}/public/data/grns/${docId}`);
+      try {
+        await deleteDoc(docRef);
+        alert("GRN deleted successfully!");
+      } catch (error) {
+        console.error("Error deleting GRN:", error);
+        alert(`Error deleting GRN: ${error.message}`);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function editChallan(docId) {
+      showLoading();
+      const docRef = doc(db, `/artifacts/${appId}/public/data/challans/${docId}`);
+      try {
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          document.getElementById('pills-challan-tab').click();
+          document.getElementById('vendorNameChallan').value = data.vendorName;
+          document.getElementById('challanNo').value = data.challanNo;
+          document.getElementById('issueChallanNo').value = data.issueChallanNo || ''; // Load new field
+          document.getElementById('challanDate').value = data.date;
+          document.getElementById('challanItemsContainer').innerHTML = '';
+          data.items.forEach(item => {
+            createItemForm(document.getElementById('challanItemsContainer'), false, item);
+          });
+          document.getElementById('issueChallanBtn').textContent = 'Update Challan';
+          document.getElementById('issueChallanBtn').dataset.docId = docId;
+          updateTotalChallanQuantity();
+        }
+      } catch (error) {
+        console.error("Error fetching document for edit:", error);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function updateChallan(docId) {
+      // showLoading() is already called by the button listener
+      const docRef = doc(db, `/artifacts/${appId}/public/data/challans/${docId}`);
+      const vendorName = document.getElementById('vendorNameChallan').value;
+      const challanNo = document.getElementById('challanNo').value;
+      const issueChallanNo = document.getElementById('issueChallanNo').value; // Get new field
+      const date = document.getElementById('challanDate').value;
+      const items = [];
+      document.querySelectorAll('#challanItemsContainer .item-row').forEach(row => {
+        const sku = row.querySelector('.item-sku').value;
+        const color = row.querySelector('.item-color').value;
+        const type = row.querySelector('.item-type').value;
+        const rate = parseFloat(row.querySelector('.item-rate').value);
+        const remarks = row.querySelector('.item-remarks').value;
+        const sizes = {};
+        row.querySelectorAll('.size-qty-input').forEach(input => {
+          sizes[input.dataset.size] = parseInt(input.value, 10) || 0;
+        });
+        items.push({ sku, color, type, rate, remarks, sizes });
+      });
+      const updatedData = {
+        vendorName, challanNo, issueChallanNo, date, items, // Save new field
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        await updateDoc(docRef, updatedData);
+        alert("Challan updated successfully!");
+        document.getElementById('resetChallanForm').click();
+        document.getElementById('issueChallanBtn').textContent = 'Issue Challan';
+        delete document.getElementById('issueChallanBtn').dataset.docId;
+        document.getElementById('pills-records-tab').click(); // Go back to records
+      } catch (error) {
+        console.error("Error updating challan:", error);
+        alert(`Error updating challan: ${error.message}`);
+      } finally {
+        hideLoading();
+        document.getElementById('issueChallanBtn').disabled = false;
+      }
+    }
+
+    async function editGRN(docId) {
+      showLoading();
+      const docRef = doc(db, `/artifacts/${appId}/public/data/grns/${docId}`);
+      try {
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          document.getElementById('pills-grn-tab').click();
+          document.getElementById('grnType').value = 'manual';
+          document.getElementById('grnFromChallanFields').style.display = 'none';
+          document.getElementById('grnManualFields').style.display = 'block';
+
+          document.getElementById('vendorNameGRN').value = data.vendorName;
+          document.getElementById('grnDate').value = data.date;
+          document.getElementById('receivingChallanNoManual').value = data.receivingChallanNo || ''; // Load new field
+          document.getElementById('grnItemsContainer').innerHTML = '';
+
+          data.items.forEach(item => {
+            createItemForm(document.getElementById('grnItemsContainer'), true, item, null);
+          });
+
+          document.getElementById('receiveGRNBtn').textContent = 'Update GRN';
+          document.getElementById('receiveGRNBtn').dataset.docId = docId;
+
+        }
+      } catch (error) {
+        console.error("Error fetching GRN document for edit:", error);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function updateGRN(docId) {
+      // showLoading() is already called by the button listener
+      const docRef = doc(db, `/artifacts/${appId}/public/data/grns/${docId}`);
+      const vendorName = document.getElementById('vendorNameGRN').value;
+      const date = document.getElementById('grnDate').value;
+      const receivingChallanNo = document.getElementById('receivingChallanNoManual').value; // Get new field
+      const items = [];
+
+      document.querySelectorAll('#grnManualFields .item-row').forEach(row => {
+        const receivedSizes = {};
+        row.querySelectorAll('.grn-qty-input').forEach(input => {
+          receivedSizes[input.dataset.size] = parseInt(input.value, 10) || 0;
+        });
+        items.push({
+          sku: row.querySelector('.item-sku').value,
+          color: row.querySelector('.item-color').value,
+          type: row.querySelector('.item-type').value,
+          rate: parseFloat(row.querySelector('.item-rate').value),
+          remarks: row.querySelector('.item-remarks').value,
+          receivedSizes: receivedSizes
+        });
+      });
+
+      const updatedData = {
+        vendorName,
+        date,
+        receivingChallanNo, // Save new field
+        items,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        await updateDoc(docRef, updatedData);
+        alert("GRN updated successfully!");
+        document.getElementById('resetGRNForm').click();
+        document.getElementById('receiveGRNBtn').textContent = 'Receive GRN';
+        delete document.getElementById('receiveGRNBtn').dataset.docId;
+        document.getElementById('pills-records-tab').click(); // Go back to records
+      } catch (error) {
+        console.error("Error updating GRN:", error);
+        alert(`Error updating GRN: ${error.message}`);
+      } finally {
+        hideLoading();
+        document.getElementById('receiveGRNBtn').disabled = false;
+      }
+    }
+
+    function setupListeners() {
+      const editChallanNoBtn = document.getElementById('editChallanNoBtn');
+      const challanNoInput = document.getElementById('challanNo');
+
+      editChallanNoBtn.addEventListener('click', () => {
+        const isReadonly = challanNoInput.hasAttribute('readonly');
+        if (isReadonly) {
+          challanNoInput.removeAttribute('readonly');
+          editChallanNoBtn.textContent = 'Lock';
+          editChallanNoBtn.classList.remove('btn-secondary');
+          editChallanNoBtn.classList.add('btn-warning');
+        } else {
+          challanNoInput.setAttribute('readonly', true);
+          editChallanNoBtn.textContent = 'Edit';
+          editChallanNoBtn.classList.remove('btn-warning');
+          editChallanNoBtn.classList.add('btn-secondary');
+        }
+      });
+
+      document.getElementById('addNewChallanItem').addEventListener('click', () => {
+        createItemForm(document.getElementById('challanItemsContainer'));
+      });
+
+      document.getElementById('resetChallanForm').addEventListener('click', async () => {
+        document.getElementById('vendorNameChallan').value = '';
+        document.getElementById('issueChallanNo').value = ''; // Clear new field
+        document.getElementById('challanDate').valueAsDate = new Date();
+        document.getElementById('challanItemsContainer').innerHTML = '';
+        document.getElementById('totalQtyChallan').value = 0;
+        createItemForm(document.getElementById('challanItemsContainer'));
+        await getDocumentCounters();
+        document.getElementById('challanNo').value = generateNextChallanNumber(lastChallanNumber);
+        challanNoInput.setAttribute('readonly', true);
+        editChallanNoBtn.textContent = 'Edit';
+        editChallanNoBtn.classList.remove('btn-warning');
+        editChallanNoBtn.classList.add('btn-secondary');
+        document.getElementById('issueChallanBtn').textContent = 'Issue Challan';
+        delete document.getElementById('issueChallanBtn').dataset.docId;
+      });
+
+      document.getElementById('resetGRNForm').addEventListener('click', async () => {
+        document.getElementById('grnType').value = 'fromChallan';
+        document.getElementById('grnFromChallanFields').style.display = 'block';
+        document.getElementById('grnManualFields').style.display = 'none';
+        document.getElementById('vendorNameGRN').value = '';
+        document.getElementById('grnDate').valueAsDate = new Date();
+        document.getElementById('grnFromChallanDate').valueAsDate = new Date();
+        document.getElementById('receivingChallanNo').value = ''; // Clear new field
+        document.getElementById('receivingChallanNoManual').value = ''; // Clear new field
+        document.getElementById('grnItemsContainer').innerHTML = '';
+        document.getElementById('challanSearch').value = '';
+        document.getElementById('selectedChallanDetails').innerHTML = '';
+        document.getElementById('receiveGRNBtn').textContent = 'Receive GRN';
+        delete document.getElementById('receiveGRNBtn').dataset.docId;
+        await getDocumentCounters();
+        fetchChallansForGRN();
+      });
+
+      document.getElementById('issueChallanBtn').addEventListener('click', async (e) => {
+        const btn = e.target;
+        btn.disabled = true;
+        showLoading();
+
+        try {
+          const docId = e.target.dataset.docId;
+          if (docId) {
+            await updateChallan(docId); // This function will handle its own loading/disabled state
+          } else {
+            const vendorName = document.getElementById('vendorNameChallan').value.trim();
+            const challanNo = document.getElementById('challanNo').value.trim();
+            const issueChallanNo = document.getElementById('issueChallanNo').value.trim();
+            const date = document.getElementById('challanDate').value;
+
+            if (!vendorName || !challanNo || !date) {
+              throw new Error("Please fill in Vendor Name, Challan No., and Date.");
+            }
+
+            const items = [];
+            let totalQty = 0;
+            document.querySelectorAll('#challanItemsContainer .item-row').forEach(row => {
+              const sku = row.querySelector('.item-sku').value;
+              const color = row.querySelector('.item-color').value;
+              const type = row.querySelector('.item-type').value;
+              const rate = parseFloat(row.querySelector('.item-rate').value);
+              const remarks = row.querySelector('.item-remarks').value;
+              const sizes = {};
+              row.querySelectorAll('.size-qty-input').forEach(input => {
+                const qty = parseInt(input.value, 10) || 0;
+                sizes[input.dataset.size] = qty;
+                if (qty > 0) {
+                  totalQty += qty;
+                }
+              });
+              items.push({ sku, color, type, rate, remarks, sizes });
+            });
+
+            if (items.length === 0 || totalQty === 0) {
+              throw new Error("Please add at least one item with a quantity greater than 0.");
+            }
+
+            const challanData = {
+              challanNo,
+              issueChallanNo, // Save new field
+              vendorName,
+              date,
+              items,
+              status: 'Pending',
+              createdAt: new Date().toISOString(),
+              receivedItems: items.map(item => ({
+                sku: item.sku,
+                color: item.color,
+                type: item.type,
+                rate: item.rate,
+                remarks: item.remarks,
+                receivedSizes: {}
+              }))
+            };
+
+            await updateChallanCounter(challanNo);
+            lastChallanNumber = challanNo; // <-- DUPLICATE ID FIX
+            await saveChallanToFirestore(challanData);
+          }
+        } catch (error) {
+          console.error("Error issuing challan:", error);
+          alert(`Error: ${error.message}`);
+          btn.disabled = false; // Re-enable on error
+          hideLoading(); // Hide loading on error
+        }
+        // 'finally' is handled by saveChallanToFirestore / updateChallan
+      });
+
+
+      document.getElementById('grnType').addEventListener('change', (e) => {
+        const type = e.target.value;
+        document.getElementById('grnFromChallanFields').style.display = type === 'fromChallan' ? 'block' : 'none';
+        document.getElementById('grnManualFields').style.display = type === 'manual' ? 'block' : 'none';
+        if (type === 'fromChallan') {
+          fetchChallansForGRN();
+        } else {
+          document.getElementById('grnItemsContainer').innerHTML = '';
+          createItemForm(document.getElementById('grnItemsContainer'), true, null, null);
+        }
+      });
+
+      document.getElementById('addNewGRNItem').addEventListener('click', () => {
+        createItemForm(document.getElementById('grnItemsContainer'), true, null, null);
+      });
+
+      document.getElementById('challanSearch').addEventListener('input', (e) => {
+        const value = e.target.value;
+        const option = document.querySelector(`#challanOptions option[value='${value}']`);
+        document.getElementById('selectedChallanDetails').innerHTML = '';
+        if (option) {
+          const challanId = option.dataset.id;
+          displaySelectedChallanDetails(challanId);
+        }
+      });
+
+      async function displaySelectedChallanDetails(challanId) {
+        const detailsContainer = document.getElementById('selectedChallanDetails');
+        detailsContainer.innerHTML = '';
+        if (!challanId) return;
+
+        showLoading();
+        const challanDoc = await getDoc(doc(db, `/artifacts/${appId}/public/data/challans/${challanId}`));
+        if (challanDoc.exists()) {
+          const challan = challanDoc.data();
+          const vendorNameDiv = document.createElement('div');
+          vendorNameDiv.innerHTML = `<p><strong>Vendor:</strong> ${challan.vendorName}</p>`;
+          detailsContainer.appendChild(vendorNameDiv);
+
+          const itemsContainer = document.createElement('div');
+          itemsContainer.classList.add('card', 'p-3', 'mb-3');
+          itemsContainer.innerHTML = `<h5>Items for Challan No. ${challan.challanNo}</h5>`;
+
+          challan.items.forEach((item, index) => {
+            const itemRow = document.createElement('div');
+            itemRow.classList.add('item-row', 'mb-3');
+            let sizeHtml = Object.entries(item.sizes).map(([size, issuedQty]) => {
+              let receivedQty = 0;
+              if (challan.receivedItems && challan.receivedItems[index] && challan.receivedItems[index].receivedSizes) {
+                receivedQty = challan.receivedItems[index].receivedSizes[size] || 0;
+              }
+              let remainingQty = issuedQty - receivedQty;
+              return `
+                                <div class="col-6 col-sm-4 col-md-2">
+                                    <label class="form-label">${size}</label>
+                                    <input type="number" class="form-control challan-qty-input" data-size="${size}" value="${remainingQty}" readonly title="Remaining to be received">
+                                    <input type="number" class="form-control grn-qty-input mt-1" data-size="${size}" placeholder="Rec Qty" value="0">
+                                </div>`;
+            }).join('');
+
+            itemRow.innerHTML = `
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label">SKU Code</label><input type="text" class="form-control item-sku" value="${item.sku}" readonly></div>
+                                    <div class="col-md-6"><label class="form-label">Color</label><input type="text" class="form-control item-color" value="${item.color}" readonly></div>
+                                    <div class="col-md-6"><label class="form-label">Type</label><input type="text" class="form-control item-type" value="${item.type}" readonly></div>
+                                    <div class="col-md-6"><label class="form-label">Rate</label><input type="number" class="form-control item-rate" value="${item.rate}" step="0.01" readonly></div>
+                                </div>
+                                <div class="mt-3"><label class="form-label">Size-wise Quantities</label><div class="row g-2 size-qty-container">${sizeHtml}</div></div>`;
+            itemsContainer.appendChild(itemRow);
+          });
+          detailsContainer.appendChild(itemsContainer);
+        }
+        hideLoading();
+      }
+
+
+      document.getElementById('receiveGRNBtn').addEventListener('click', async (e) => {
+        const btn = e.target;
+        btn.disabled = true;
+        showLoading();
+
+        try {
+          const docId = e.target.dataset.docId;
+          if (docId) {
+            await updateGRN(docId); // This will handle its own finally
+          } else {
+            const grnType = document.getElementById('grnType').value;
+            let grnData = {};
+
+            if (grnType === 'fromChallan') {
+              const challanSearchInput = document.getElementById('challanSearch');
+              const selectedOption = document.querySelector(`#challanOptions option[value='${challanSearchInput.value}']`);
+              const challanId = selectedOption ? selectedOption.dataset.id : null;
+              const receivingChallanNo = document.getElementById('receivingChallanNo').value.trim();
+              const date = document.getElementById('grnFromChallanDate').value;
+
+              if (!challanId || !date) {
+                throw new Error("Please select a valid challan from the list and a date.");
+              }
+              const challanDocRef = doc(db, `/artifacts/${appId}/public/data/challans/${challanId}`);
+              const challanDoc = await getDoc(challanDocRef);
+              if (!challanDoc.exists()) {
+                throw new Error("Challan not found.");
+              }
+              const challan = challanDoc.data();
+
+              const grnItems = [];
+              let anyReceived = false;
+              const newReceivedItems = challan.receivedItems ? JSON.parse(JSON.stringify(challan.receivedItems)) : challan.items.map(item => ({ sku: item.sku, color: item.color, type: item.type, rate: item.rate, remarks: item.remarks, receivedSizes: {} }));
+
+              document.querySelectorAll('#selectedChallanDetails .item-row').forEach((row, itemIndex) => {
+                const receivedSizes = {};
+                row.querySelectorAll('.grn-qty-input').forEach(input => {
+                  const qty = parseInt(input.value, 10) || 0;
+                  if (qty > 0) {
+                    receivedSizes[input.dataset.size] = qty;
+                    anyReceived = true;
+                    if (newReceivedItems[itemIndex]) {
+                      newReceivedItems[itemIndex].receivedSizes[input.dataset.size] = (newReceivedItems[itemIndex].receivedSizes[input.dataset.size] || 0) + qty;
+                    }
+                  }
+                });
+                grnItems.push({
+                  sku: row.querySelector('.item-sku').value,
+                  color: row.querySelector('.item-color').value,
+                  type: row.querySelector('.item-type').value,
+                  rate: parseFloat(row.querySelector('.item-rate').value),
+                  remarks: challan.items[itemIndex].remarks,
+                  receivedSizes: receivedSizes
+                });
+              });
+
+              if (!anyReceived) {
+                throw new Error("Please enter a received quantity for at least one item.");
+              }
+
+              const totalIssuedQty = challan.items.reduce((sum, item) => sum + Object.values(item.sizes).reduce((s, q) => s + q, 0), 0);
+              const totalReceivedQty = newReceivedItems.reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+              const challanStatus = totalIssuedQty === totalReceivedQty ? 'Completed' : 'Partially Received';
+
+              grnData = {
+                grnNo: generateNextGrnNumber(lastGrnNumber),
+                challanRefNo: challan.challanNo, // Our internal challan no
+                receivingChallanNo: receivingChallanNo, // Vendor's challan no
+                vendorName: challan.vendorName,
+                date: date,
+                items: grnItems,
+                createdAt: new Date().toISOString()
+              };
+              await updateGrnCounter(grnData.grnNo);
+              lastGrnNumber = grnData.grnNo; // <-- DUPLICATE ID FIX
+              await updateDoc(challanDocRef, { status: challanStatus, receivedItems: newReceivedItems });
+
+            } else { // Manual GRN
+              const vendorName = document.getElementById('vendorNameGRN').value.trim();
+              const date = document.getElementById('grnDate').value;
+              const receivingChallanNo = document.getElementById('receivingChallanNoManual').value.trim();
+              const items = [];
+              let totalQty = 0;
+
+              document.querySelectorAll('#grnManualFields .item-row').forEach(row => {
+                const receivedSizes = {};
+                row.querySelectorAll('.grn-qty-input').forEach(input => {
+                  const qty = parseInt(input.value, 10) || 0;
+                  receivedSizes[input.dataset.size] = qty;
+                  if (qty > 0) {
+                    totalQty += qty;
+                  }
+                });
+                items.push({
+                  sku: row.querySelector('.item-sku').value,
+                  color: row.querySelector('.item-color').value,
+                  type: row.querySelector('.item-type').value,
+                  rate: parseFloat(row.querySelector('.item-rate').value),
+                  remarks: row.querySelector('.item-remarks').value,
+                  receivedSizes: receivedSizes
+                });
+              });
+
+              if (!vendorName || !date) {
+                throw new Error("Please fill in Vendor Name and Date.");
+              }
+              if (items.length === 0 || totalQty === 0) {
+                throw new Error("Please add at least one item with a received quantity greater than 0.");
+              }
+
+              grnData = {
+                grnNo: generateNextGrnNumber(lastGrnNumber),
+                vendorName,
+                date,
+                challanRefNo: null, // No internal challan ref
+                receivingChallanNo: receivingChallanNo, // Vendor's challan no
+                items,
+                createdAt: new Date().toISOString()
+              };
+              await updateGrnCounter(grnData.grnNo);
+              lastGrnNumber = grnData.grnNo; // <-- DUPLICATE ID FIX
+            }
+            await saveGRNToFirestore(grnData);
+          }
+        } catch (error) {
+          console.error("Error receiving GRN:", error);
+          alert(`Error: ${error.message}`);
+          btn.disabled = false; // Re-enable on error
+          hideLoading(); // Hide loading on error
+        }
+        // 'finally' is handled by saveGRNToFirestore / updateGRN
+      });
+
+
+      document.getElementById('refreshRecords').addEventListener('click', () => {
+        applyFiltersAndRender();
+      });
+
+      document.getElementById('pills-records-tab').addEventListener('shown.bs.tab', applyFiltersAndRender);
+
+      document.getElementById('exportRecords').addEventListener('click', () => {
+        populateExportModal();
+        exportModal.show();
+      });
+
+      document.getElementById('generateExportBtn').addEventListener('click', generateDetailedCSV);
+
+
+      document.getElementById('saveNewSize').addEventListener('click', () => {
+        const sizeName = document.getElementById('newSizeName').value.trim().toUpperCase();
+        if (sizeName && currentItemSizeContainer) {
+          const isGrn = currentItemSizeContainer.closest('#grnManualFields') !== null;
+          createSizeInput(currentItemSizeContainer, sizeName, 0, isGrn, 0);
+          document.getElementById('newSizeName').value = '';
+          currentItemSizeContainer = null;
+          var addSizeModal = bootstrap.Modal.getInstance(document.getElementById('addSizeModal'));
+          addSizeModal.hide();
+        }
+      });
+    }
+
+    function applyFiltersAndRender() {
+      // Get filter values
+      const dateFilter = document.getElementById('recordsDateFilter').value;
+      const startDate = document.getElementById('startDateFilter').value;
+      const endDate = document.getElementById('endDateFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+      const vendorFilter = document.getElementById('recordsVendorFilter').value.toLowerCase();
+      const skuFilter = document.getElementById('recordsSkuFilter').value.toLowerCase();
+
+      // Date filtering logic
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+      const isDateInRange = (recordDate) => {
+        const d = new Date(recordDate);
+        d.setHours(0, 0, 0, 0);
+        switch (dateFilter) {
+          case 'today': return d.getTime() === today.getTime();
+          case 'yesterday': return d.getTime() === yesterday.getTime();
+          case 'mtd': return d >= startOfMonth && d <= today;
+          case 'custom': return (!startDate || d >= new Date(startDate)) && (!endDate || d <= new Date(endDate));
+          case 'all':
+          default: return true;
+        }
+      };
+
+      // Filter challans
+      let filteredChallans = allChallans.filter(record => {
+        const dateMatch = isDateInRange(record.date);
+        const vendorMatch = !vendorFilter || record.vendorName.toLowerCase().includes(vendorFilter);
+        const skuMatch = !skuFilter || record.items.some(item => item.sku.toLowerCase().includes(skuFilter));
+        const statusMatch = statusFilter === 'all' || (record.status && record.status.toLowerCase().replace(' ', '_') === statusFilter);
+        return dateMatch && vendorMatch && skuMatch && statusMatch;
+      });
+
+      // Filter GRNs
+      let filteredGrns = allGrns.filter(record => {
+        const dateMatch = isDateInRange(record.date);
+        const vendorMatch = !vendorFilter || record.vendorName.toLowerCase().includes(vendorFilter);
+        const skuMatch = !skuFilter || record.items.some(item => item.sku.toLowerCase().includes(skuFilter));
+        return dateMatch && vendorMatch && skuMatch;
+      });
+
+      // Update stats, vendor pending, and render tables
+      updateStats(filteredChallans, filteredGrns);
+      calculateAndDisplayVendorPending(filteredChallans);
+      renderChallanTable(filteredChallans);
+      renderGrnTable(filteredGrns);
+    }
+
+    function updateStats(filteredChallans, filteredGrns) {
+      let pendingChallans = 0;
+      let completedChallans = 0;
+      let totalIssuedQty = 0;
+      let totalReceivedQty = 0;
+      let totalIssuedAmount = 0;
+
+      filteredChallans.forEach(data => {
+        if (data.status === 'Pending' || data.status === 'Partially Received') pendingChallans++;
+        if (data.status === 'Completed') completedChallans++;
+
+        data.items.forEach(item => {
+          const itemQty = Object.values(item.sizes).reduce((s, q) => s + q, 0);
+          totalIssuedQty += itemQty;
+          totalIssuedAmount += itemQty * (item.rate || 0);
+        });
+
+        if (data.receivedItems) {
+          totalReceivedQty += data.receivedItems.reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+        }
+      });
+
+      document.getElementById('totalChallans').textContent = filteredChallans.length;
+      document.getElementById('totalGrns').textContent = filteredGrns.length;
+      document.getElementById('pendingChallans').textContent = pendingChallans;
+      document.getElementById('completedChallans').textContent = completedChallans;
+      document.getElementById('totalIssuedQty').textContent = totalIssuedQty;
+      document.getElementById('totalReceivedQty').textContent = totalReceivedQty;
+      document.getElementById('totalIssuedAmount').textContent = `₹${totalIssuedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function calculateAndDisplayVendorPending(filteredChallans) {
+      const vendorData = {};
+      filteredChallans.forEach(challan => {
+        if (!vendorData[challan.vendorName]) {
+          vendorData[challan.vendorName] = { issued: 0, received: 0 };
+        }
+        const issued = challan.items.reduce((sum, item) => sum + Object.values(item.sizes).reduce((s, q) => s + q, 0), 0);
+        const received = (challan.receivedItems || []).reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+        vendorData[challan.vendorName].issued += issued;
+        vendorData[challan.vendorName].received += received;
+      });
+
+      const tbody = document.getElementById('vendorPendingBody');
+      tbody.innerHTML = '';
+      const vendorsWithPending = Object.entries(vendorData).filter(([_, data]) => (data.issued - data.received) > 0);
+
+      if (vendorsWithPending.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center">No pending items for selected filters.</td></tr>';
+        return;
+      }
+
+      vendorsWithPending.forEach(([vendor, data]) => {
+        const pendingQty = data.issued - data.received;
+        const row = document.createElement('tr');
+        row.innerHTML = `<td>${vendor}</td><td>${data.issued}</td><td>${data.received}</td><td>${pendingQty}</td>`;
+        tbody.appendChild(row);
+      });
+    }
+
+
+    function renderChallanTable(challans) {
+      const tableBody = document.getElementById('challanRecordsTableBody');
+      tableBody.innerHTML = '';
+
+      challans.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (challans.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="11" class="text-center">No records found for the selected filters.</td></tr>'; // Colspan updated
+        return;
+      }
+
+      challans.forEach(record => {
+        const totalIssuedQty = record.items.reduce((sum, item) => sum + Object.values(item.sizes).reduce((s, q) => s + q, 0), 0);
+        const totalReceivedQty = (record.receivedItems || []).reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+        const progress = totalIssuedQty > 0 ? (totalReceivedQty / totalIssuedQty) * 100 : 0;
+        const skus = [...new Set(record.items.map(item => item.sku))].join(', ');
+
+        let completionDate = 'N/A';
+        if (record.status === 'Completed') {
+          const relevantGrns = allGrns.filter(grn => grn.challanRefNo === record.challanNo);
+          if (relevantGrns.length > 0) {
+            relevantGrns.sort((a, b) => new Date(b.date) - new Date(a.date));
+            completionDate = relevantGrns[0].date;
+          }
+        }
+
+        let statusBadge = 'bg-secondary';
+        if (record.status === 'Completed') {
+          statusBadge = 'bg-success';
+        } else if (record.status === 'Partially Received') {
+          statusBadge = 'bg-warning text-dark';
+        }
+
+        const statusHtml = `
+                    <span class="badge ${statusBadge}">${record.status}</span>
+                    <div class="progress-bar-container mt-1">
+                        <div class="progress-bar-fill bg-success" style="width: ${progress}%;"></div>
+                    </div>
+                `;
+
+        let actionButtons = '';
+        if (record.status === 'Completed') {
+          actionButtons = `<button class="btn btn-sm btn-primary consolidate-grn-btn" data-id="${record.id}" title="Create one final GRN and delete all previous partial GRNs for this challan.">Consolidate GRN</button>`;
+        } else {
+          actionButtons = `<button class="btn btn-sm btn-success receive-full-btn" data-id="${record.id}" title="Receive all remaining items and mark challan as completed.">Receive Full</button>`;
+        }
+
+        const row = document.createElement('tr');
+        row.dataset.id = record.id;
+        row.dataset.type = 'challan';
+        row.innerHTML = `
+                    <td>${record.challanNo}</td>
+                    <td>${record.issueChallanNo || 'N/A'}</td> 
+                    <td>${record.vendorName}</td>
+                    <td>${record.date}</td>
+                    <td>${completionDate}</td>
+                    <td>${record.items.length}</td>
+                    <td class="sku-cell" title="${skus}">${skus}</td>
+                    <td>${totalIssuedQty}</td>
+                    <td>${totalReceivedQty}</td>
+                    <td>${statusHtml}</td>
+                    <td class="text-nowrap">
+                        ${actionButtons}
+                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="challan" data-with-rate="false">Print</button>
+                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="challan" data-with-rate="true">Print w/ Rate</button>
+                        <button class="btn btn-sm btn-warning edit-btn" data-id="${record.id}" data-type="challan">Edit</button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-id="${record.id}" data-type="challan">Delete</button>
+                    </td>
+                `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    function renderGrnTable(grns) {
+      const tableBody = document.getElementById('grnRecordsTableBody');
+      tableBody.innerHTML = '';
+
+      grns.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (grns.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="9" class="text-center">No records found for the selected filters.</td></tr>'; // Colspan updated
+        return;
+      }
+
+      grns.forEach(record => {
+        const row = document.createElement('tr');
+        row.dataset.id = record.id;
+        row.dataset.type = 'grn';
+        const totalQty = record.items.reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+        const skus = [...new Set(record.items.map(item => item.sku))].join(', ');
+
+        row.innerHTML = `
+                    <td>${record.grnNo}</td>
+                    <td>${record.challanRefNo || 'N/A'}</td>
+                    <td>${record.receivingChallanNo || 'N/A'}</td>
+                    <td>${record.vendorName}</td>
+                    <td>${record.date}</td>
+                    <td>${record.items.length}</td>
+                    <td class="sku-cell" title="${skus}">${skus}</td>
+                    <td>${totalQty}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="grn" data-with-rate="false">Print</button>
+                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="grn" data-with-rate="true">Print with Rate</button>
+                        <button class="btn btn-sm btn-warning edit-btn" data-id="${record.id}" data-type="grn">Edit</button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-id="${record.id}" data-type="grn">Delete</button>
+                    </td>
+                `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    document.getElementById('challanRecordsTableBody').addEventListener('click', (e) => handleRecordAction(e));
+    document.getElementById('grnRecordsTableBody').addEventListener('click', (e) => handleRecordAction(e));
+
+    async function receiveFullChallan(challanId) {
+      if (!confirm('Are you sure you want to receive all remaining items for this challan? This action cannot be undone.')) return;
+
+      showLoading();
+      const challanDocRef = doc(db, `/artifacts/${appId}/public/data/challans/${challanId}`);
+      try {
+        const challanDoc = await getDoc(challanDocRef);
+        if (!challanDoc.exists() || challanDoc.data().status === 'Completed') {
+          alert('This challan is already completed or does not exist.');
+          hideLoading();
+          return;
+        }
+        const challan = challanDoc.data();
+
+        const grnItems = challan.items.map((item, index) => {
+          const remainingSizes = {};
+          const alreadyReceivedSizes = (challan.receivedItems && challan.receivedItems[index]) ? challan.receivedItems[index].receivedSizes : {};
+          for (const size in item.sizes) {
+            const issuedQty = item.sizes[size] || 0;
+            const receivedQty = alreadyReceivedSizes[size] || 0;
+            const remaining = issuedQty - receivedQty;
+            if (remaining > 0) remainingSizes[size] = remaining;
+          }
+          return { ...item, receivedSizes: remainingSizes };
+        }).filter(item => Object.keys(item.receivedSizes).length > 0);
+
+        if (grnItems.length === 0) {
+          alert('No remaining items to receive. Updating status to Completed.');
+          await updateDoc(challanDocRef, { status: 'Completed' });
+          hideLoading();
+          return;
+        }
+
+        const newGrnNumber = generateNextGrnNumber(lastGrnNumber);
+        const grnData = {
+          grnNo: newGrnNumber,
+          challanRefNo: challan.challanNo,
+          receivingChallanNo: prompt("Enter Vendor's Receiving Challan No. (Optional)"), // Prompt for vendor challan
+          vendorName: challan.vendorName,
+          date: new Date().toISOString().split('T')[0],
+          items: grnItems,
+          createdAt: new Date().toISOString()
+        };
+
+        await addDoc(getGrnCollectionRef(), grnData);
+        await updateGrnCounter(newGrnNumber);
+        lastGrnNumber = newGrnNumber; // <-- DUPLICATE ID FIX
+
+        const fullyReceivedItems = challan.items.map(item => ({ ...item, receivedSizes: { ...item.sizes } }));
+        await updateDoc(challanDocRef, { status: 'Completed', receivedItems: fullyReceivedItems });
+
+        alert(`GRN ${newGrnNumber} created successfully and challan has been marked as complete.`);
+
+      } catch (error) {
+        console.error("Error during full receive process:", error);
+        alert("An error occurred. Please check the console for details.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function consolidateGrnForChallan(challanId) {
+      if (!confirm('This will DELETE all existing GRNs for this challan and create ONE final, consolidated GRN. This action is irreversible. Are you sure?')) return;
+
+      showLoading();
+      const challanDocRef = doc(db, `/artifacts/${appId}/public/data/challans/${challanId}`);
+      try {
+        const challanDoc = await getDoc(challanDocRef);
+        if (!challanDoc.exists() || challanDoc.data().status !== 'Completed') {
+          alert('This challan is not completed or does not exist.');
+          hideLoading();
+          return;
+        }
+        const challan = challanDoc.data();
+
+        // Find all GRNs to delete
+        const q = query(getGrnCollectionRef(), where("challanRefNo", "==", challan.challanNo));
+        const grnSnapshot = await getDocs(q);
+        const idsToDelete = grnSnapshot.docs.map(d => d.id);
+        const lastReceivingChallan = grnSnapshot.docs.length > 0 ? grnSnapshot.docs[grnSnapshot.docs.length - 1].data().receivingChallanNo : '';
+
+        // Create the new consolidated GRN
+        const newGrnNumber = generateNextGrnNumber(lastGrnNumber);
+        const consolidatedGrnData = {
+          grnNo: newGrnNumber,
+          challanRefNo: challan.challanNo,
+          receivingChallanNo: lastReceivingChallan, // Use last known vendor challan
+          vendorName: challan.vendorName,
+          date: new Date().toISOString().split('T')[0],
+          items: challan.receivedItems, // These are already the fully received items
+          createdAt: new Date().toISOString(),
+          isConsolidated: true
+        };
+
+        await addDoc(getGrnCollectionRef(), consolidatedGrnData);
+        await updateGrnCounter(newGrnNumber);
+        lastGrnNumber = newGrnNumber; // <-- DUPLICATE ID FIX
+
+        // Delete old GRNs after successful creation of the new one
+        for (const id of idsToDelete) {
+          await deleteDoc(doc(db, `/artifacts/${appId}/public/data/grns/${id}`));
+        }
+
+        alert(`Successfully deleted ${idsToDelete.length} old GRN(s) and created consolidated GRN ${newGrnNumber}.`);
+
+      } catch (error) {
+        console.error("Error during GRN consolidation:", error);
+        alert("An error occurred during consolidation. Please check the console.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function handleRecordAction(e) {
+      const target = e.target;
+      const button = target.closest('button');
+
+      if (button) { // If a button inside the row was clicked
+        e.stopPropagation(); // Prevent modal from opening
+        const recordId = button.dataset.id;
+        const recordType = button.dataset.type;
+        if (button.classList.contains('print-btn')) {
+          const withRate = button.dataset.withRate === 'true';
+          let docRef = doc(db, `/artifacts/${appId}/public/data/${recordType}s/${recordId}`);
+          getDoc(docRef).then(docSnap => {
+            if (docSnap.exists()) populatePrintArea(docSnap.data(), recordType, withRate);
+          });
+        } else if (button.classList.contains('delete-btn')) {
+          if (confirm(`Are you sure you want to delete this ${recordType}?`)) {
+            if (recordType === 'challan') deleteChallan(recordId);
+            else if (recordType === 'grn') deleteGRN(recordId);
+          }
+        } else if (button.classList.contains('edit-btn')) {
+          if (recordType === 'challan') editChallan(recordId);
+          else if (recordType === 'grn') editGRN(recordId);
+        } else if (button.classList.contains('receive-full-btn')) {
+          receiveFullChallan(recordId);
+        } else if (button.classList.contains('consolidate-grn-btn')) {
+          consolidateGrnForChallan(recordId);
+        }
+      } else if (target.closest('td')) { // If a cell (but not a button) was clicked
+        const row = target.closest('tr');
+        if (row.dataset.id && row.dataset.type) {
+          showRecordDetailsInModal(row.dataset.id, row.dataset.type);
+        }
+      }
+    }
+
+    async function showRecordDetailsInModal(recordId, recordType) {
+      showLoading();
+      const docRef = doc(db, `/artifacts/${appId}/public/data/${recordType}s/${recordId}`);
+      try {
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists()) {
+          console.error("Document not found!"); return;
+        }
+        const data = docSnap.data();
+        const modalTitle = document.getElementById('recordDetailsModalLabel');
+        const modalBody = document.getElementById('recordDetailsModalBody');
+        let contentHtml = '';
+
+        if (recordType === 'challan') {
+          modalTitle.textContent = `Challan Details: ${data.challanNo}`;
+          let summaryTable = `<h5 class="mb-3">Overall Summary</h5><table class="table table-bordered"><thead><tr><th>SKU</th><th>Color</th><th>Type</th><th>Size</th><th>Qty Issued</th><th>Qty Received</th></tr></thead><tbody>`;
+          data.items.forEach((item, index) => {
+            Object.entries(item.sizes).forEach(([size, qty]) => {
+              if (qty > 0) {
+                let qtyReceived = 0;
+                if (data.receivedItems && data.receivedItems[index] && data.receivedItems[index].receivedSizes) {
+                  qtyReceived = data.receivedItems[index].receivedSizes[size] || 0;
+                }
+                summaryTable += `<tr><td>${item.sku}</td><td>${item.color}</td><td>${item.type}</td><td>${size}</td><td>${qty}</td><td>${qtyReceived}</td></tr>`;
+              }
+            });
+          });
+          summaryTable += `</tbody></table>`;
+
+          let trackerHtml = '<h5 class="mt-4">GRN History & Receiving Tracker</h5>';
+          const relevantGrns = allGrns.filter(grn => grn.challanRefNo === data.challanNo).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+          if (relevantGrns.length === 0) {
+            trackerHtml += '<div class="alert alert-info">No GRNs have been received for this challan yet.</div>';
+          } else {
+            relevantGrns.forEach(grn => {
+              let grnItemDetails = '';
+              grn.items.forEach(item => {
+                Object.entries(item.receivedSizes).forEach(([size, qty]) => {
+                  if (qty > 0) grnItemDetails += `<tr><td>${item.sku}</td><td>${size}</td><td>${qty}</td></tr>`;
+                });
+              });
+              trackerHtml += `
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <strong>GRN: ${grn.grnNo}</strong> (Received on: ${grn.date})
+                                    <br>
+                                    <small>Vendor Challan: ${grn.receivingChallanNo || 'N/A'}</small>
+                                </div>
+                                <div class="card-body p-2">
+                                    <table class="table table-sm table-striped mb-0">
+                                        <thead><tr><th>SKU</th><th>Size</th><th>Qty Received</th></tr></thead>
+                                        <tbody>${grnItemDetails}</tbody>
+                                    </table>
+                                </div>
+                            </div>`;
+            });
+          }
+          contentHtml = summaryTable + trackerHtml;
+
+        } else { // GRN
+          modalTitle.textContent = `GRN Details: ${data.grnNo}`;
+          contentHtml = `<table class="table table-bordered"><thead><tr><th>SKU</th><th>Color</th><th>Type</th><th>Size</th><th>Qty Received</th></tr></thead><tbody>`;
+          data.items.forEach(item => {
+            Object.entries(item.receivedSizes).forEach(([size, qty]) => {
+              if (qty > 0) {
+                contentHtml += `<tr><td>${item.sku}</td><td>${item.color}</td><td>${item.type}</td><td>${size}</td><td>${qty}</td></tr>`;
+              }
+            });
+          });
+          contentHtml += `</tbody></table>`;
+        }
+        modalBody.innerHTML = contentHtml;
+        detailsModal.show();
+      } catch (error) {
+        console.error("Error fetching record for modal:", error);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // NEW: Function to populate the export modal
+    function populateExportModal() {
+      const vendorSet = new Set(allChallans.map(c => c.vendorName));
+      const vendorListDiv = document.getElementById('exportVendorList');
+      vendorListDiv.innerHTML = '';
+      vendorSet.forEach(vendor => {
+        const vendorId = `vendor_${vendor.replace(/[^a-zA-Z0-9]/g, '_')}`;
+        vendorListDiv.innerHTML += `
+            <div class="form-check">
+                <input class="form-check-input vendor-check" type="checkbox" value="${vendor}" id="${vendorId}" checked>
+                <label class="form-check-label" for="${vendorId}">${vendor}</label>
+            </div>
+        `;
+      });
+      
+      const checkAllVendors = document.getElementById('checkAllVendors');
+      const vendorCheckboxes = document.querySelectorAll('.vendor-check');
+
+      checkAllVendors.onchange = (e) => {
+        vendorCheckboxes.forEach(chk => {
+          chk.checked = e.target.checked;
+          chk.disabled = e.target.checked;
+        });
+      };
+      
+      vendorCheckboxes.forEach(chk => {
+        chk.onchange = () => {
+          if (!chk.checked) {
+            checkAllVendors.checked = false;
+          } else if (Array.from(vendorCheckboxes).every(c => c.checked)) {
+            checkAllVendors.checked = true;
+            checkAllVendors.dispatchEvent(new Event('change'));
+          }
+        };
+      });
+
+      // Trigger it once to set initial state
+      checkAllVendors.dispatchEvent(new Event('change'));
+    }
+
+    // NEW: Function to generate the detailed CSV export
+    function generateDetailedCSV() {
+      showLoading();
+      try {
+        const startDate = document.getElementById('exportStartDate').value;
+        const endDate = document.getElementById('exportEndDate').value;
+        
+        const selectedVendors = [];
+        if (document.getElementById('checkAllVendors').checked) {
+          allChallans.forEach(c => selectedVendors.push(c.vendorName));
+        } else {
+          document.querySelectorAll('.vendor-check:checked').forEach(chk => {
+            selectedVendors.push(chk.value);
+          });
+        }
+        const vendorSet = new Set(selectedVendors);
+
+        // 1. Filter challans based on criteria
+        const filteredChallans = allChallans.filter(c => {
+          const dateMatch = (!startDate || c.date >= startDate) && (!endDate || c.date <= endDate);
+          const vendorMatch = vendorSet.has(c.vendorName);
+          return dateMatch && vendorMatch;
+        });
+
+        if (filteredChallans.length === 0) {
+          alert("No data found for the selected filters.");
+          hideLoading();
+          return;
+        }
+
+        let csvData = [];
+        const headers = [
+          "Challan No", "Issue Challan No", "Vendor", "Challan Date", "Challan Status", "Completion Date",
+          "SKU", "Color", "Type", "Size", "Qty Issued", "Qty Received", "Qty Pending"
+        ];
+        csvData.push(headers);
+
+        // 2. Process each challan into detailed rows
+        filteredChallans.forEach(challan => {
+          let completionDate = 'N/A';
+          if (challan.status === 'Completed') {
+            const relevantGrns = allGrns.filter(grn => grn.challanRefNo === challan.challanNo);
+            if (relevantGrns.length > 0) {
+              relevantGrns.sort((a, b) => new Date(b.date) - new Date(a.date));
+              completionDate = relevantGrns[0].date;
+            }
+          }
+
+          challan.items.forEach((item, itemIndex) => {
+            Object.entries(item.sizes).forEach(([size, qtyIssued]) => {
+              if (qtyIssued > 0) {
+                let qtyReceived = 0;
+                if (challan.receivedItems && challan.receivedItems[itemIndex] && challan.receivedItems[itemIndex].receivedSizes) {
+                  qtyReceived = challan.receivedItems[itemIndex].receivedSizes[size] || 0;
+                }
+                const qtyPending = qtyIssued - qtyReceived;
+                
+                const row = [
+                  challan.challanNo,
+                  challan.issueChallanNo || 'N/A',
+                  challan.vendorName,
+                  challan.date,
+                  challan.status,
+                  completionDate,
+                  item.sku,
+                  item.color,
+                  item.type,
+                  size,
+                  qtyIssued,
+                  qtyReceived,
+                  qtyPending
+                ];
+                csvData.push(row);
+              }
+            });
+          });
+        });
+
+        // 3. Convert to CSV and download
+        const csvContent = Papa.unparse(csvData);
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.setAttribute("href", URL.createObjectURL(blob));
+        link.setAttribute("download", `detailed_challan_report_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        exportModal.hide();
+      } catch (error) {
+        console.error("Error generating CSV:", error);
+        alert("An error occurred while generating the export.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    window.onload = async () => {
+      await authenticateUser();
+      await getDocumentCounters();
+      detailsModal = new bootstrap.Modal(document.getElementById('recordDetailsModal'));
+      exportModal = new bootstrap.Modal(document.getElementById('exportModal')); // Init export modal
+      document.getElementById('challanNo').value = generateNextChallanNumber(lastChallanNumber);
+      document.getElementById('challanDate').valueAsDate = new Date();
+      document.getElementById('grnFromChallanDate').valueAsDate = new Date();
+      document.getElementById('grnDate').valueAsDate = new Date();
+      createItemForm(document.getElementById('challanItemsContainer'));
+      setupListeners();
+      fetchChallansForGRN();
+
+      onSnapshot(getChallanCollectionRef(), (snapshot) => {
+        allChallans = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        applyFiltersAndRender();
+      });
+      onSnapshot(getGrnCollectionRef(), (snapshot) => {
+        allGrns = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        applyFiltersAndRender();
+      });
+
+      ['recordsVendorFilter', 'recordsSkuFilter', 'startDateFilter', 'endDateFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', applyFiltersAndRender);
+      });
+      ['recordsDateFilter', 'statusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('change', applyFiltersAndRender);
+      });
+
+      document.getElementById('recordsDateFilter').addEventListener('change', (e) => {
+        document.getElementById('customDateRangeContainer').style.display = e.target.value === 'custom' ? 'block' : 'none';
+      });
+    };
+  </script>
+
+  <div class="modal fade" id="addSizeModal" tabindex="-1" aria-labelledby="addSizeModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="addSizeModalLabel">Add New Size</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="newSizeName" class="form-label">Size Name</label>
+            <input type="text" class="form-control" id="newSizeName" placeholder="e.g., 7XL">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="saveNewSize">Save changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>
