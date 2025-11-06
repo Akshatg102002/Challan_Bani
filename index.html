@@ -8,7 +8,9 @@
   <link rel="icon" type="image/png"
     href="//baniwomen.com/cdn/shop/files/baniwomen-icon.png?crop=center&height=32&v=1706881484&width=32">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <!-- Added Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     body {
       background-color: #f0f2f5;
@@ -28,7 +30,8 @@
       color: white !important;
     }
 
-    #records-tab-content .nav-link.active {
+    #records-tab-content .nav-link.active,
+    #pills-sku-master .nav-link.active {
       background-color: #f0f2f5 !important;
       color: #0d6efd !important;
       border-bottom: 2px solid #0d6efd;
@@ -77,13 +80,35 @@
       overflow-y: auto;
     }
 
-    #pills-records .table {
+    #pills-records .table,
+    #pills-sku-master .table {
       font-size: 0.875rem;
     }
 
     #pills-records .table th,
-    #pills-records .table td {
+    #pills-records .table td,
+    #pills-sku-master .table th,
+    #pills-sku-master .table td {
       padding: 0.5rem;
+      vertical-align: middle;
+      /* Better alignment */
+    }
+
+    /* Table UI Improvements */
+    #pills-records .table th,
+    #pills-sku-master .table th {
+      white-space: nowrap;
+      /* Prevents header wrapping */
+    }
+
+    #pills-records .table th[data-sortable="true"],
+    #pills-sku-master .table th[data-sortable="true"] {
+      cursor: pointer;
+    }
+
+    #pills-records .table th[data-sortable="true"]:hover,
+    #pills-sku-master .table th[data-sortable="true"]:hover {
+      background-color: #f8f9fa;
     }
 
     .sku-cell {
@@ -96,6 +121,25 @@
     #challanRecordsTableBody tr,
     #grnRecordsTableBody tr {
       cursor: pointer;
+    }
+
+    /* Action button cleanup */
+    .action-btn-group {
+      display: flex;
+      gap: 0.25rem;
+      /* Spacing between buttons */
+    }
+
+    .action-btn-group .btn {
+      padding: 0.25rem 0.5rem;
+      /* Smaller buttons */
+      font-size: 0.8rem;
+    }
+
+    .action-btn-group .btn-icon {
+      font-size: 1rem;
+      /* Just show icon */
+      padding: 0.25rem 0.4rem;
     }
 
     @media print {
@@ -123,6 +167,10 @@
 </head>
 
 <body>
+  <!-- Autocomplete Datalists -->
+  <datalist id="skuDatalist"></datalist>
+  <datalist id="colorDatalist"></datalist>
+
   <div id="loading-overlay">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
@@ -151,6 +199,11 @@
         <button class="nav-link" id="pills-records-tab" data-bs-toggle="pill" data-bs-target="#pills-records"
           type="button" role="tab" aria-controls="pills-records" aria-selected="false">View Records</button>
       </li>
+      <!-- NEW: SKU Master Tab -->
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pills-sku-master-tab" data-bs-toggle="pill" data-bs-target="#pills-sku-master"
+          type="button" role="tab" aria-controls="pills-sku-master" aria-selected="false">SKU Master</button>
+      </li>
       <li class="nav-item" role="presentation">
         <button class="nav-link" id="pills-refresh-tab" type="button" role="tab" aria-selected="false"
           onclick="window.location.reload();">Refresh</button>
@@ -168,8 +221,11 @@
           </div>
 
           <div class="mb-3">
-            <label for="vendorNameChallan" class="form-label">Vendor Name</label>
-            <input type="text" class="form-control" id="vendorNameChallan" placeholder="Enter vendor name">
+            <label for="vendorNameChallanSelect" class="form-label">Vendor Name</label>
+            <select class="form-select" id="vendorNameChallanSelect">
+              <option value="">Select Vendor</option>
+              <!-- Options will be populated by JS -->
+            </select>
           </div>
 
           <div class="row g-3 mb-3">
@@ -195,6 +251,7 @@
           </div>
 
           <div id="challanItemsContainer" class="mb-4">
+            <!-- Item rows will be injected here -->
           </div>
 
           <div class="mb-3 form-check">
@@ -253,8 +310,11 @@
                 placeholder="Enter vendor's challan number (Optional)">
             </div>
             <div class="mb-3">
-              <label for="vendorNameGRN" class="form-label">Vendor Name</label>
-              <input type="text" class="form-control" id="vendorNameGRN" placeholder="Enter vendor name">
+              <label for="vendorNameGRNSelect" class="form-label">Vendor Name</label>
+              <select class="form-select" id="vendorNameGRNSelect">
+                <option value="">Select Vendor</option>
+                <!-- Options will be populated by JS -->
+              </select>
             </div>
             <div class="mb-3">
               <label for="grnDate" class="form-label">Date</label>
@@ -279,9 +339,17 @@
         <div class="card p-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4">Records Management</h2>
-            <div class="no-print">
-              <button class="btn btn-secondary btn-sm" id="refreshRecords">Refresh Records</button>
-              <button class="btn btn-info btn-sm text-white" id="exportRecords">Export Data</button>
+            <div class="no-print d-flex gap-2">
+              <button class="btn btn-success btn-sm text-white" id="manageVendorsBtn" data-bs-toggle="modal"
+                data-bs-target="#vendorModal">
+                <i class="bi bi-people-fill me-1"></i> Manage Vendors
+              </button>
+              <button class="btn btn-secondary btn-sm" id="refreshRecords">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+              </button>
+              <button class="btn btn-info btn-sm text-white" id="exportRecords">
+                <i class="bi bi-download me-1"></i> Export Data
+              </button>
             </div>
           </div>
 
@@ -314,8 +382,11 @@
               </select>
             </div>
             <div class="col-md-3">
-              <label for="recordsVendorFilter" class="form-label">Vendor Filter</label>
-              <input type="text" class="form-control" id="recordsVendorFilter" placeholder="Search by vendor">
+              <label for="recordsVendorFilterSelect" class="form-label">Vendor Filter</label>
+              <select class="form-select" id="recordsVendorFilterSelect">
+                <option value="all">All Vendors</option>
+                <!-- Options will be populated by JS -->
+              </select>
             </div>
             <div class="col-md-3">
               <label for="recordsSkuFilter" class="form-label">SKU Filter</label>
@@ -405,20 +476,20 @@
             <div class="tab-pane fade show active" id="challan-records" role="tabpanel"
               aria-labelledby="challan-records-tab">
               <div class="table-responsive">
-                <table class="table table-striped table-hover mt-3">
+                <table class="table table-striped table-hover mt-3" id="challanRecordsTable">
                   <thead>
                     <tr>
-                      <th>Challan No.</th>
-                      <th>Issue Challan No.</th>
-                      <th>Vendor</th>
-                      <th>Date Issued</th>
-                      <th>Completion Date</th>
-                      <th>Items</th>
-                      <th>SKUs Included</th>
-                      <th>Qty Issued</th>
-                      <th>Qty Received</th>
-                      <th>Status</th>
-                      <th>Actions</th>
+                      <th data-sortable="true" data-column="challanNo">Challan No.</th>
+                      <th data-sortable="true" data-column="issueChallanNo">Offline No.</th>
+                      <th data-sortable="true" data-column="vendorName">Vendor</th>
+                      <th data-sortable="true" data-column="date">Date Issued</th>
+                      <th data-sortable="true" data-column="completionDate">Completion Date</th>
+                      <th data-sortable="false">Items</th>
+                      <th data-sortable="false">SKUs Included</th>
+                      <th data-sortable="true" data-column="qtyIssued">Qty Issued</th>
+                      <th data-sortable="true" data-column="qtyReceived">Qty Received</th>
+                      <th data-sortable="true" data-column="status">Status</th>
+                      <th data-sortable="false">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="challanRecordsTableBody">
@@ -429,18 +500,18 @@
 
             <div class="tab-pane fade" id="grn-records" role="tabpanel" aria-labelledby="grn-records-tab">
               <div class="table-responsive">
-                <table class="table table-striped table-hover mt-3">
+                <table class="table table-striped table-hover mt-3" id="grnRecordsTable">
                   <thead>
                     <tr>
-                      <th>GRN No.</th>
-                      <th>Challan Ref</th>
-                      <th>Vendor Challan</th>
-                      <th>Vendor</th>
-                      <th>Date</th>
-                      <th>Items</th>
-                      <th>SKUs Included</th>
-                      <th>Total Qty Rcvd</th>
-                      <th>Actions</th>
+                      <th data-sortable="true" data-column="grnNo">GRN No.</th>
+                      <th data-sortable="true" data-column="challanRefNo">Challan Ref</th>
+                      <th data-sortable="true" data-column="receivingChallanNo">Vendor Challan</th>
+                      <th data-sortable="true" data-column="vendorName">Vendor</th>
+                      <th data-sortable="true" data-column="date">Date</th>
+                      <th data-sortable="false">Items</th>
+                      <th data-sortable="false">SKUs Included</th>
+                      <th data-sortable="true" data-column="totalQty">Total Qty Rcvd</th>
+                      <th data-sortable="false">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="grnRecordsTableBody">
@@ -451,6 +522,67 @@
           </div>
         </div>
       </div>
+
+      <!-- SKU Master Tab Pane -->
+      <div class="tab-pane fade" id="pills-sku-master" role="tabpanel" aria-labelledby="pills-sku-master-tab"
+        tabindex="0">
+        <div class="card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4">SKU Master List</h2>
+            <div class="no-print d-flex gap-2">
+              <button class="btn btn-success btn-sm text-white" data-bs-toggle="modal"
+                data-bs-target="#skuMasterModal" id="addNewSkuBtn">
+                <i class="bi bi-plus-circle me-1"></i> Add New SKU
+              </button>
+              <button class="btn btn-primary btn-sm text-white" data-bs-toggle="modal"
+                data-bs-target="#csvImportModal">
+                <i class="bi bi-upload me-1"></i> Import CSV
+              </button>
+              <button class="btn btn-info btn-sm text-white" id="exportSkuMasterBtn">
+                <i class="bi bi-download me-1"></i> Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- NEW: Vendor filter for rates -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label for="skuMasterVendorSelect" class="form-label">Select Vendor to View/Edit Rates</label>
+              <select class="form-select" id="skuMasterVendorSelect">
+                <option value="">Select Vendor</option>
+                <!-- Options populated by JS -->
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label for="skuMasterFilter" class="form-label">Filter SKUs</label>
+              <input type="text" class="form-control" id="skuMasterFilter"
+                placeholder="Search by SKU, Color, or Type...">
+            </div>
+          </div>
+
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover mt-3" id="skuMasterTable">
+              <thead>
+                <tr>
+                  <th data-sortable="true" data-column="sku">SKU</th>
+                  <th data-sortable="true" data-column="color">Color</th>
+                  <th data-sortable="true" data-column="type">Type</th>
+                  <!-- This header will be set dynamically by JS -->
+                  <th data-sortable="true" data-column="vendorRate" id="vendorRateHeader">Rate</th>
+                  <th data-sortable="false">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="skuMasterTableBody">
+                <tr>
+                  <td colspan="5" class="text-center">Loading SKU data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -498,7 +630,7 @@
               </div>
               <div id="exportVendorList" class="mt-2"
                 style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;">
-                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -510,9 +642,94 @@
     </div>
   </div>
 
+  <!-- Vendor Management Modal -->
+  <div class="modal fade" id="vendorModal" tabindex="-1" aria-labelledby="vendorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="vendorModalLabel">Manage Vendors</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <h6 class="h6">Add New Vendor</h6>
+          <div class="input-group mb-3">
+            <input type="text" class="form-control" id="newVendorName" placeholder="Enter new vendor name">
+            <button class="btn btn-success" type="button" id="addNewVendorBtn">Add Vendor</button>
+          </div>
+          <hr>
+          <h6 class="h6">Existing Vendors</h6>
+          <div id="vendorListContainer" class="list-group">
+            <!-- Vendor list will be populated by JS -->
+            <div class="list-group-item">Loading vendors...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKU Master Modal (Modified for no rate) -->
+  <div class="modal fade" id="skuMasterModal" tabindex="-1" aria-labelledby="skuMasterModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="skuMasterModalLabel">Add/Edit SKU Base</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="skuMasterDocId">
+          <div class="mb-3">
+            <label for="skuMasterSKU" class="form-label">SKU</label>
+            <input type="text" class="form-control" id="skuMasterSKU" placeholder="e.g., BANI-101">
+          </div>
+          <div class="mb-3">
+            <label for="skuMasterColor" class="form-label">Color</label>
+            <input type="text" class="form-control" id="skuMasterColor" placeholder="e.g., RED">
+          </div>
+          <div class="mb-3">
+            <label for="skuMasterType" class="form-label">Type</label>
+            <input type="text" class="form-control" id="skuMasterType" placeholder="e.g., KURTA">
+          </div>
+          <!-- Rate field removed -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="saveSkuMasterBtn">Save SKU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV Import Modal (Modified text) -->
+  <div class="modal fade" id="csvImportModal" tabindex="-1" aria-labelledby="csvImportModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="csvImportModalLabel">Import SKUs from CSV</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>Upload a CSV file with headers: <strong>sku, color, type</strong></p>
+          <p>Existing SKU + Color combinations will be updated, new ones will be added. Any 'rate' column will be
+            ignored. Vendor prices must be set manually.</p>
+          <div class="mb-3">
+            <label for="csvFileInput" class="form-label">CSV File</label>
+            <input class="form-control" type="file" id="csvFileInput" accept=".csv">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="processImportBtn">Import Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    xintegrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
     crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
 
@@ -521,7 +738,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, runTransaction, FieldValue, deleteField } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, runTransaction, FieldValue, deleteField, writeBatch } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
 
     // NEW Firebase Configuration
     const firebaseConfig = {
@@ -549,9 +766,19 @@
     // Global cache for records to avoid re-fetching
     let allChallans = [];
     let allGrns = [];
+    let allVendors = [];
+    let allSkuMaster = []; // Cache for SKUs
     let currentItemSizeContainer = null;
     let detailsModal = null;
     let exportModal = null;
+    let vendorModal = null;
+    let skuMasterModal = null;
+    let csvImportModal = null;
+
+    // Sorting state
+    let challanSort = { column: 'date', direction: 'desc' };
+    let grnSort = { column: 'date', direction: 'desc' };
+    let skuSort = { column: 'sku', direction: 'asc' };
 
 
     async function authenticateUser() {
@@ -577,6 +804,14 @@
 
     function getGrnCollectionRef() {
       return collection(db, `/artifacts/${appId}/public/data/grns`);
+    }
+
+    function getVendorCollectionRef() {
+      return collection(db, `/artifacts/${appId}/public/data/vendors`);
+    }
+
+    function getSkuMasterCollectionRef() {
+      return collection(db, `/artifacts/${appId}/public/data/skuMaster`);
     }
 
     // MODIFIED Challan Number Generation
@@ -647,9 +882,9 @@
 
       if (isGrnInput) {
         inputHtml = `
-                <input type="number" class="form-control challan-qty-input" data-size="${sizeName}" value="${issuedQty}" readonly>
-                <input type="number" class="form-control grn-qty-input mt-1" data-size="${sizeName}" placeholder="Rec Qty" value="${value}">
-            `;
+                    <input type="number" class="form-control challan-qty-input" data-size="${sizeName}" value="${issuedQty}" readonly>
+                    <input type="number" class="form-control grn-qty-input mt-1" data-size="${sizeName}" placeholder="Rec Qty" value="${value}">
+                `;
       } else {
         inputHtml = `<input type="number" class="form-control size-qty-input" data-size="${sizeName}" value="${value}">`;
       }
@@ -689,41 +924,44 @@
 
         if (isGRN) {
           sizeInputsHtml += `
-                            <div class="col-6 col-sm-4 col-md-2">
-                                <label class="form-label">${size}</label>
-                                <input type="number" class="form-control challan-qty-input" data-size="${size}" value="${issuedQty}" readonly>
-                                <input type="number" class="form-control grn-qty-input mt-1" data-size="${size}" placeholder="Rec Qty" value="${sizeValue}">
-                            </div>`;
+                                <div class="col-6 col-sm-4 col-md-2">
+                                    <label class="form-label">${size}</label>
+                                    <input type="number" class="form-control challan-qty-input" data-size="${size}" value="${issuedQty}" readonly>
+                                    <input type="number" class="form-control grn-qty-input mt-1" data-size="${size}" placeholder="Rec Qty" value="${sizeValue}">
+                                </div>`;
         } else {
           sizeInputsHtml += `
-                            <div class="col-6 col-sm-4 col-md-2">
-                                <label class="form-label">${size}</label>
-                                <input type="number" class="form-control size-qty-input" data-size="${size}" value="${sizeValue}">
-                            </div>`;
+                                <div class="col-6 col-sm-4 col-md-2">
+                                    <label class="form-label">${size}</label>
+                                    <input type="number" class="form-control size-qty-input" data-size="${size}" value="${sizeValue}">
+                                </div>`;
         }
       });
 
       const isFromExistingChallan = isGRN && challanItemData;
+      // Added list="skuDatalist" to SKU input and list="colorDatalist_${itemIndex}" to color input
       itemRow.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="h6">Item ${itemIndex}</h5>
-                    <button type="button" class="btn btn-danger btn-sm remove-item">Remove</button>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6 col-lg-3"><label class="form-label">SKU Code</label><input type="text" class="form-control item-sku" placeholder="SKU Code" value="${itemData ? itemData.sku : ''}"></div>
-                    <div class="col-md-6 col-lg-3"><label class="form-label">Color</label><input type="text" class="form-control item-color" placeholder="Color" value="${itemData ? itemData.color : ''}"></div>
-                    <div class="col-md-6 col-lg-3"><label class="form-label">Type</label><input type="text" class="form-control item-type" placeholder="Type" value="${itemData ? itemData.type : ''}"></div>
-                    <div class="col-md-6 col-lg-3"><label class="form-label">Rate</label><input type="number" class="form-control item-rate" value="${itemData ? itemData.rate : 1}" step="0.01"></div>
-                    <div class="col-md-6 col-lg-3"><label class="form-label">Remarks</label><input type="text" class="form-control item-remarks" placeholder="Remarks" value="${itemData ? itemData.remarks : ''}"></div>
-                </div>
-                <div class="mt-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label mb-0">Size-wise Quantities</label>
-                        ${!isFromExistingChallan ? `<button class="btn btn-secondary btn-sm add-size-btn" type="button">Add Size</button>` : ''}
-                    </div>
-                    <div class="row g-2 size-qty-container">${sizeInputsHtml}</div>
-                </div>`;
-      
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="h6">Item ${itemIndex}</h5>
+                            <button type="button" class="btn btn-danger btn-sm remove-item">Remove</button>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6 col-lg-3"><label class="form-label">SKU Code</label><input type="text" class="form-control item-sku" placeholder="SKU Code" value="${itemData ? itemData.sku : ''}" list="skuDatalist"></div>
+                            <div class="col-md-6 col-lg-3"><label class="form-label">Color</label><input type="text" class="form-control item-color" placeholder="Color" value="${itemData ? itemData.color : ''}" list="colorDatalist_${itemIndex}"></div>
+                            <div class="col-md-6 col-lg-3"><label class="form-label">Type</label><input type="text" class="form-control item-type" placeholder="Type" value="${itemData ? itemData.type : ''}"></div>
+                            <div class="col-md-6 col-lg-3"><label class="form-label">Rate</label><input type="number" class="form-control item-rate" value="${itemData ? itemData.rate : 0}" step="0.01"></div>
+                            <div class="col-md-6 col-lg-3"><label class="form-label">Remarks</label><input type="text" class="form-control item-remarks" placeholder="Remarks" value="${itemData ? itemData.remarks : ''}"></div>
+                        </div>
+                        <div class="mt-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">Size-wise Quantities</label>
+                                ${!isFromExistingChallan ? `<button class="btn btn-secondary btn-sm add-size-btn" type="button">Add Size</button>` : ''}
+                            </div>
+                            <div class="row g-2 size-qty-container">${sizeInputsHtml}</div>
+                        </div>
+                        <datalist id="colorDatalist_${itemIndex}"></datalist>
+                        `;
+
       const addSizeBtn = itemRow.querySelector('.add-size-btn');
       if (addSizeBtn) {
         addSizeBtn.addEventListener('click', () => {
@@ -780,40 +1018,40 @@
         });
 
         content = `
-                <div class="p-5">
-                    <div class="text-center mb-5">
-                        <img src="${logoUrl}" alt="Company Logo" class="mb-3" style="max-height: 60px;" />
-                        <h1 class="h3 fw-bold">Chestaa Apparels India Pvt. Ltd.</h1>
-                        <p class="mb-0">Manufacture & Exporter of Fashion Garments</p>
-                        <p class="mb-0 text-small" style="font-size: 12px;font-weight:bold;">Plot no 72, 3rd floor, Bagdola, Near Radha Krishna Mandir, Sector 8, Dwarka, New Delhi 110077</p>
-                        <h2 class="h4 mt-4">Job Order Issue (Challan)</h2>
-                    </div>
-                    <div class="row g-3 mb-4">
-                        <div class="col-6"><strong>Challan No.:</strong> ${data.challanNo}</div>
-                        <div class="col-6"><strong>Issue Challan No.:</strong> ${data.issueChallanNo || 'N/A'}</div>
-                        <div class="col-6"><strong>M/s:</strong> ${data.vendorName}</div>
-                        <div class="col-6"><strong>Dated:</strong> ${data.date}</div>
-                    </div>
-                   <table class="table table-bordered">
-                        <thead>
-                            <tr class="text-center">
-                                <th style="font-size: 12px; font-weight: 600;">SKU</th>
-                                <th style="font-size: 12px; font-weight: 600;">COLOR</th>
-                                <th style="font-size: 12px; font-weight: 600;">TYPE</th>
-                                <th style="font-size: 12px; font-weight: 600;">SIZE</th>
-                                <th style="font-size: 12px; font-weight: 600;">QTY.</th>
-                                ${showRate ? `<th style="font-size: 12px; font-weight: 600;">RATE</th>` : ''}
-                                <th style="font-size: 12px; font-weight: 600;">REMARKS</th>
-                                <th style="font-size: 12px; font-weight: 600;">AMOUNT</th>
-                            </tr>
-                        </thead>
-                        <tbody>${challanItemsHtml}</tbody>
-                    </table>
-                    <div class="d-flex justify-content-end mt-4">
-                        <strong>Total Quantity Issued: ${totalQtyIssued}</strong>
-                        ${showRate ? `<strong class="ms-5">Total Amount: ₹${totalAmount.toFixed(2)}</strong>` : ''}
-                    </div>
-                </div>`;
+                        <div class="p-5">
+                            <div class="text-center mb-5">
+                                <img src="${logoUrl}" alt="Company Logo" class="mb-3" style="max-height: 60px;" />
+                                <h1 class="h3 fw-bold">Chestaa Apparels India Pvt. Ltd.</h1>
+                                <p class="mb-0">Manufacture & Exporter of Fashion Garments</p>
+                                <p class="mb-0 text-small" style="font-size: 12px;font-weight:bold;">Plot no 72, 3rd floor, Bagdola, Near Radha Krishna Mandir, Sector 8, Dwarka, New Delhi 110077</p>
+                                <h2 class="h4 mt-4">Job Order Issue (Challan)</h2>
+                            </div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-6"><strong>Challan No.:</strong> ${data.challanNo}</div>
+                                <div class="col-6"><strong>Issue Challan No.:</strong> ${data.issueChallanNo || 'N/A'}</div>
+                                <div class="col-6"><strong>M/s:</strong> ${data.vendorName}</div>
+                                <div class="col-6"><strong>Dated:</strong> ${data.date}</div>
+                            </div>
+                           <table class="table table-bordered">
+                                <thead>
+                                    <tr class="text-center">
+                                        <th style="font-size: 12px; font-weight: 600;">SKU</th>
+                                        <th style="font-size: 12px; font-weight: 600;">COLOR</th>
+                                        <th style="font-size: 12px; font-weight: 600;">TYPE</th>
+                                        <th style="font-size: 12px; font-weight: 600;">SIZE</th>
+                                        <th style="font-size: 12px; font-weight: 600;">QTY.</th>
+                                        ${showRate ? `<th style="font-size: 12px; font-weight: 600;">RATE</th>` : ''}
+                                        <th style="font-size: 12px; font-weight: 600;">REMARKS</th>
+                                        <th style="font-size: 12px; font-weight: 600;">AMOUNT</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${challanItemsHtml}</tbody>
+                           </table>
+                            <div class="d-flex justify-content-end mt-4">
+                                <strong>Total Quantity Issued: ${totalQtyIssued}</strong>
+                                ${showRate ? `<strong class="ms-5">Total Amount: ₹${totalAmount.toFixed(2)}</strong>` : ''}
+                            </div>
+                        </div>`;
 
       } else if (type === 'grn') {
         document.title = data.grnNo;
@@ -842,41 +1080,41 @@
         });
 
         content = `
-                <div class="p-5">
-                    <div class="text-center mb-5">
-                        <img src="${logoUrl}" alt="Bani Women" class="mb-3" style="max-height: 60px;" />
-                        <h1 class="h3 fw-bold">Chestaa Apparels India Pvt. Ltd.</h1>
-                        <p class="mb-0">Manufacture & Exporter of Fashion Garments</p>
-                        <p class="mb-0 text-small" style="font-size: 12px;font-weight:bold;">Plot no 72, 3rd floor, Bagdola, Near Radha Krishna Mandir, Sector 8, Dwarka, New Delhi 110077</p>
-                        <h2 class="h4 mt-4">Goods Receipt Note (GRN)</h2>
-                    </div>
-                    <div class="row g-3 mb-4">
-                        <div class="col-6"><strong>GRN No.:</strong> ${data.grnNo}</div>
-                        <div class="col-6"><strong>Vendor Challan No.:</strong> ${data.receivingChallanNo || 'N/A'}</div>
-                        <div class="col-6"><strong>Challan Ref No.:</strong> ${data.challanRefNo || 'N/A'}</div>
-                        <div class="col-6"><strong>M/s:</strong> ${data.vendorName}</div>
-                        <div class="col-6"><strong>Dated:</strong> ${data.date}</div>
-                    </div>
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr class="text-center">
-                                <th style="font-size: 12px; font-weight: 600;">SKU</th>
-                                <th style="font-size: 12px; font-weight: 600;">COLOR</th>
-                                <th style="font-size: 12px; font-weight: 600;">TYPE</th>
-                                <th style="font-size: 12px; font-weight: 600;">SIZE</th>
-                                <th style="font-size: 12px; font-weight: 600;">RECEIVED QTY.</th>
-                                ${showRate ? `<th style="font-size: 12px; font-weight: 600;">RATE</th>` : ''}
-                                <th style="font-size: 12px; font-weight: 600;">AMOUNT</th>
-                            </tr>
-                        </thead>
-                        <tbody>${grnItemsHtml}</tbody>
-                    </table>
-                    <div class="d-flex justify-content-end mt-4">
-                        <strong>Total Quantity Received: ${totalQtyReceived}</strong>
-                        ${showRate ? `<strong class="ms-5">Total Amount: ₹${totalAmount.toFixed(2)}</strong>` : ''}
-                    </div>
-                    <p class="mt-5 text-center fst-italic">This is a digitally signed document and does not require a manual signature.</p>
-                </div>`;
+                        <div class="p-5">
+                            <div class="text-center mb-5">
+                                <img src="${logoUrl}" alt="Bani Women" class="mb-3" style="max-height: 60px;" />
+                                <h1 class="h3 fw-bold">Chestaa Apparels India Pvt. Ltd.</h1>
+                                <p class="mb-0">Manufacture & Exporter of Fashion Garments</p>
+                                <p class="mb-0 text-small" style="font-size: 12px;font-weight:bold;">Plot no 72, 3rd floor, Bagdola, Near Radha Krishna Mandir, Sector 8, Dwarka, New Delhi 110077</p>
+                                <h2 class="h4 mt-4">Goods Receipt Note (GRN)</h2>
+                            </div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-6"><strong>GRN No.:</strong> ${data.grnNo}</div>
+                                <div class="col-6"><strong>Vendor Challan No.:</strong> ${data.receivingChallanNo || 'N/A'}</div>
+                                <div class="col-6"><strong>Challan Ref No.:</strong> ${data.challanRefNo || 'N/A'}</div>
+                                <div class="col-6"><strong>M/s:</strong> ${data.vendorName}</div>
+                                <div class="col-6"><strong>Dated:</strong> ${data.date}</div>
+                            </div>
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr class="text-center">
+                                        <th style="font-size: 12px; font-weight: 600;">SKU</th>
+                                        <th style="font-size: 12px; font-weight: 600;">COLOR</th>
+                                        <th style="font-size: 12px; font-weight: 600;">TYPE</th>
+                                        <th style="font-size: 12px; font-weight: 600;">SIZE</th>
+                                        <th style="font-size: 12px; font-weight: 600;">RECEIVED QTY.</th>
+                                        ${showRate ? `<th style="font-size: 12px; font-weight: 600;">RATE</th>` : ''}
+                                        <th style="font-size: 12px; font-weight: 600;">AMOUNT</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${grnItemsHtml}</tbody>
+                            </table>
+                            <div class="d-flex justify-content-end mt-4">
+                                <strong>Total Quantity Received: ${totalQtyReceived}</strong>
+                                ${showRate ? `<strong class="ms-5">Total Amount: ₹${totalAmount.toFixed(2)}</strong>` : ''}
+                            </div>
+                            <p class="mt-5 text-center fst-italic">This is a digitally signed document and does not require a manual signature.</p>
+                        </div>`;
       }
 
       printArea.innerHTML = content;
@@ -884,10 +1122,28 @@
       setTimeout(() => { document.title = originalTitle; }, 500);
     }
 
-    async function saveChallanToFirestore(challanData) {
+    async function saveChallanToFirestore(challanData, newSkusToSave) {
       // showLoading() is already called by the button listener
       const challanCollection = getChallanCollectionRef();
       try {
+        // Batch save new SKUs
+        if (newSkusToSave.length > 0) {
+          const batch = writeBatch(db);
+          const skuMasterRef = getSkuMasterCollectionRef();
+          newSkusToSave.forEach(skuItem => {
+            const docId = `${skuItem.sku.toUpperCase()}_${skuItem.color.toUpperCase()}`;
+            const docRef = doc(skuMasterRef, docId);
+            batch.set(docRef, {
+              sku: skuItem.sku.toUpperCase(),
+              color: skuItem.color.toUpperCase(),
+              type: skuItem.type.toUpperCase(),
+              vendorRates: {} // Create empty vendorRates map
+            }, { merge: true }); // Use merge to be safe
+          });
+          await batch.commit();
+          console.log(`Saved ${newSkusToSave.length} new SKUs to the master list.`);
+        }
+
         await addDoc(challanCollection, challanData);
         alert(`Challan ${challanData.challanNo} created successfully!`);
         const showRate = document.getElementById('showRateChallan').checked;
@@ -977,8 +1233,9 @@
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           const data = docSnap.data();
+          const vendor = allVendors.find(v => v.name === data.vendorName); // Find vendor by name
           document.getElementById('pills-challan-tab').click();
-          document.getElementById('vendorNameChallan').value = data.vendorName;
+          document.getElementById('vendorNameChallanSelect').value = vendor ? vendor.id : ""; // Set select to vendor ID
           document.getElementById('challanNo').value = data.challanNo;
           document.getElementById('issueChallanNo').value = data.issueChallanNo || ''; // Load new field
           document.getElementById('challanDate').value = data.date;
@@ -1000,11 +1257,14 @@
     async function updateChallan(docId) {
       // showLoading() is already called by the button listener
       const docRef = doc(db, `/artifacts/${appId}/public/data/challans/${docId}`);
-      const vendorName = document.getElementById('vendorNameChallan').value;
+      const vendorId = document.getElementById('vendorNameChallanSelect').value; // Get vendor ID
+      const vendorName = allVendors.find(v => v.id === vendorId)?.name || "Unknown"; // Get name from ID
       const challanNo = document.getElementById('challanNo').value;
-      const issueChallanNo = document.getElementById('issueChallanNo').value; // Get new field
+      const issueChallanNo = document.getElementById('issueChallanNo').value;
       const date = document.getElementById('challanDate').value;
       const items = [];
+      const newSkusToSave = []; // Check for new SKUs even on update
+
       document.querySelectorAll('#challanItemsContainer .item-row').forEach(row => {
         const sku = row.querySelector('.item-sku').value;
         const color = row.querySelector('.item-color').value;
@@ -1016,9 +1276,36 @@
           sizes[input.dataset.size] = parseInt(input.value, 10) || 0;
         });
         items.push({ sku, color, type, rate, remarks, sizes });
+
+        // Check for on-the-fly creation
+        const exists = allSkuMaster.some(s => s.sku.toUpperCase() === sku.toUpperCase() && s.color.toUpperCase() === color.toUpperCase());
+        if (!exists && sku && color && type) {
+          if (!newSkusToSave.some(s => s.sku === sku && s.color === color)) {
+            newSkusToSave.push({ sku, color, type });
+          }
+        }
       });
+
+      // Batch save new SKUs
+      if (newSkusToSave.length > 0) {
+        const batch = writeBatch(db);
+        const skuMasterRef = getSkuMasterCollectionRef();
+        newSkusToSave.forEach(skuItem => {
+          const docId = `${skuItem.sku.toUpperCase()}_${skuItem.color.toUpperCase()}`;
+          const docRef = doc(skuMasterRef, docId);
+          batch.set(docRef, {
+            sku: skuItem.sku.toUpperCase(),
+            color: skuItem.color.toUpperCase(),
+            type: skuItem.type.toUpperCase(),
+            vendorRates: {}
+          }, { merge: true });
+        });
+        await batch.commit();
+        console.log(`Saved ${newSkusToSave.length} new SKUs to the master list during update.`);
+      }
+
       const updatedData = {
-        vendorName, challanNo, issueChallanNo, date, items, // Save new field
+        vendorName, challanNo, issueChallanNo, date, items,
         updatedAt: new Date().toISOString()
       };
       try {
@@ -1044,14 +1331,15 @@
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           const data = docSnap.data();
+          const vendor = allVendors.find(v => v.name === data.vendorName); // Find vendor by name
           document.getElementById('pills-grn-tab').click();
           document.getElementById('grnType').value = 'manual';
           document.getElementById('grnFromChallanFields').style.display = 'none';
           document.getElementById('grnManualFields').style.display = 'block';
 
-          document.getElementById('vendorNameGRN').value = data.vendorName;
+          document.getElementById('vendorNameGRNSelect').value = vendor ? vendor.id : ""; // Set select to vendor ID
           document.getElementById('grnDate').value = data.date;
-          document.getElementById('receivingChallanNoManual').value = data.receivingChallanNo || ''; // Load new field
+          document.getElementById('receivingChallanNoManual').value = data.receivingChallanNo || '';
           document.getElementById('grnItemsContainer').innerHTML = '';
 
           data.items.forEach(item => {
@@ -1072,9 +1360,10 @@
     async function updateGRN(docId) {
       // showLoading() is already called by the button listener
       const docRef = doc(db, `/artifacts/${appId}/public/data/grns/${docId}`);
-      const vendorName = document.getElementById('vendorNameGRN').value;
+      const vendorId = document.getElementById('vendorNameGRNSelect').value; // Get vendor ID
+      const vendorName = allVendors.find(v => v.id === vendorId)?.name || "Unknown"; // Get name from ID
       const date = document.getElementById('grnDate').value;
-      const receivingChallanNo = document.getElementById('receivingChallanNoManual').value; // Get new field
+      const receivingChallanNo = document.getElementById('receivingChallanNoManual').value;
       const items = [];
 
       document.querySelectorAll('#grnManualFields .item-row').forEach(row => {
@@ -1095,7 +1384,7 @@
       const updatedData = {
         vendorName,
         date,
-        receivingChallanNo, // Save new field
+        receivingChallanNo,
         items,
         updatedAt: new Date().toISOString()
       };
@@ -1114,6 +1403,112 @@
         hideLoading();
         document.getElementById('receiveGRNBtn').disabled = false;
       }
+    }
+
+    // Vendor CRUD functions
+    async function initVendorModal() {
+      const vendorListContainer = document.getElementById('vendorListContainer');
+
+      // CREATE
+      document.getElementById('addNewVendorBtn').addEventListener('click', async () => {
+        const nameInput = document.getElementById('newVendorName');
+        const vendorName = nameInput.value.trim();
+        if (vendorName) {
+          try {
+            await addDoc(getVendorCollectionRef(), { name: vendorName });
+            nameInput.value = '';
+          } catch (e) {
+            console.error("Error adding vendor: ", e);
+            alert("Could not add vendor.");
+          }
+        }
+      });
+
+      // UPDATE & DELETE
+      vendorListContainer.addEventListener('click', async (e) => {
+        const target = e.target.closest('button'); // Get the button
+        if (!target) return;
+
+        const docId = target.dataset.id;
+        if (!docId) return;
+
+        if (target.classList.contains('edit-vendor-btn')) {
+          const currentName = target.dataset.name;
+          const newName = prompt(`Enter new name for ${currentName}:`, currentName);
+          if (newName && newName.trim() !== currentName) {
+            try {
+              await updateDoc(doc(db, `/artifacts/${appId}/public/data/vendors/${docId}`), { name: newName.trim() });
+            } catch (e) {
+              console.error("Error updating vendor: ", e);
+              alert("Could not update vendor.");
+            }
+          }
+        } else if (target.classList.contains('delete-vendor-btn')) {
+          if (confirm(`Are you sure you want to delete this vendor? This cannot be undone.`)) {
+            try {
+              await deleteDoc(doc(db, `/artifacts/${appId}/public/data/vendors/${docId}`));
+            } catch (e) {
+              console.error("Error deleting vendor: ", e);
+              alert("Could not delete vendor.");
+            }
+          }
+        }
+      });
+    }
+
+    // Render vendor list in modal
+    function renderVendorList() {
+      const container = document.getElementById('vendorListContainer');
+      container.innerHTML = '';
+      if (allVendors.length === 0) {
+        container.innerHTML = '<div class="list-group-item">No vendors registered yet.</div>';
+        return;
+      }
+
+      allVendors.sort((a, b) => a.name.localeCompare(b.name)).forEach(vendor => {
+        const item = document.createElement('div');
+        item.classList.add('list-group-item', 'd-flex', 'justify-content-between', 'align-items-center');
+        item.innerHTML = `
+          <span>${vendor.name}</span>
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-warning btn-sm edit-vendor-btn" data-id="${vendor.id}" data-name="${vendor.name}"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="btn btn-danger btn-sm delete-vendor-btn" data-id="${vendor.id}"><i class="bi bi-trash"></i></button>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // Populate all vendor dropdowns
+    function populateVendorDropdowns() {
+      const selects = [
+        document.getElementById('vendorNameChallanSelect'),
+        document.getElementById('vendorNameGRNSelect'),
+        document.getElementById('recordsVendorFilterSelect'),
+        document.getElementById('skuMasterVendorSelect') // Added new select
+      ];
+
+      const sortedVendors = [...allVendors].sort((a, b) => a.name.localeCompare(b.name));
+
+      selects.forEach((select, index) => {
+        const currentVal = select.value;
+        select.innerHTML = ''; // Clear
+
+        // Add default option
+        if (index === 2) { // Records filter
+          select.innerHTML = '<option value="all">All Vendors</option>';
+        } else { // Challan/GRN/SKU form
+          select.innerHTML = '<option value="">Select Vendor</option>';
+        }
+
+        // Add vendor options - VALUE is now vendor.id
+        sortedVendors.forEach(vendor => {
+          select.innerHTML += `<option value="${vendor.id}">${vendor.name}</option>`;
+        });
+
+        // Restore previous value if it still exists
+        select.value = currentVal;
+      });
     }
 
     function setupListeners() {
@@ -1140,7 +1535,7 @@
       });
 
       document.getElementById('resetChallanForm').addEventListener('click', async () => {
-        document.getElementById('vendorNameChallan').value = '';
+        document.getElementById('vendorNameChallanSelect').value = ''; // Reset select
         document.getElementById('issueChallanNo').value = ''; // Clear new field
         document.getElementById('challanDate').valueAsDate = new Date();
         document.getElementById('challanItemsContainer').innerHTML = '';
@@ -1160,7 +1555,7 @@
         document.getElementById('grnType').value = 'fromChallan';
         document.getElementById('grnFromChallanFields').style.display = 'block';
         document.getElementById('grnManualFields').style.display = 'none';
-        document.getElementById('vendorNameGRN').value = '';
+        document.getElementById('vendorNameGRNSelect').value = ''; // Reset select
         document.getElementById('grnDate').valueAsDate = new Date();
         document.getElementById('grnFromChallanDate').valueAsDate = new Date();
         document.getElementById('receivingChallanNo').value = ''; // Clear new field
@@ -1184,17 +1579,21 @@
           if (docId) {
             await updateChallan(docId); // This function will handle its own loading/disabled state
           } else {
-            const vendorName = document.getElementById('vendorNameChallan').value.trim();
+            const vendorId = document.getElementById('vendorNameChallanSelect').value.trim(); // Get vendor ID
+            const vendorName = allVendors.find(v => v.id === vendorId)?.name || "Unknown"; // Get name from ID
+
             const challanNo = document.getElementById('challanNo').value.trim();
             const issueChallanNo = document.getElementById('issueChallanNo').value.trim();
             const date = document.getElementById('challanDate').value;
 
-            if (!vendorName || !challanNo || !date) {
+            if (!vendorId || !challanNo || !date) {
               throw new Error("Please fill in Vendor Name, Challan No., and Date.");
             }
 
             const items = [];
             let totalQty = 0;
+            const newSkusToSave = []; // Array to hold SKUs to be created
+
             document.querySelectorAll('#challanItemsContainer .item-row').forEach(row => {
               const sku = row.querySelector('.item-sku').value;
               const color = row.querySelector('.item-color').value;
@@ -1202,14 +1601,29 @@
               const rate = parseFloat(row.querySelector('.item-rate').value);
               const remarks = row.querySelector('.item-remarks').value;
               const sizes = {};
+              let itemHasQty = false;
+
               row.querySelectorAll('.size-qty-input').forEach(input => {
                 const qty = parseInt(input.value, 10) || 0;
                 sizes[input.dataset.size] = qty;
                 if (qty > 0) {
                   totalQty += qty;
+                  itemHasQty = true;
                 }
               });
-              items.push({ sku, color, type, rate, remarks, sizes });
+
+              if (itemHasQty) {
+                items.push({ sku, color, type, rate, remarks, sizes });
+
+                // Check for on-the-fly creation
+                const exists = allSkuMaster.some(s => s.sku.toUpperCase() === sku.toUpperCase() && s.color.toUpperCase() === color.toUpperCase());
+                if (!exists && sku && color && type) {
+                  // Add to save list, avoid duplicates
+                  if (!newSkusToSave.some(s => s.sku === sku && s.color === color)) {
+                    newSkusToSave.push({ sku, color, type });
+                  }
+                }
+              }
             });
 
             if (items.length === 0 || totalQty === 0) {
@@ -1218,8 +1632,8 @@
 
             const challanData = {
               challanNo,
-              issueChallanNo, // Save new field
-              vendorName,
+              issueChallanNo,
+              vendorName, // Save the name
               date,
               items,
               status: 'Pending',
@@ -1236,7 +1650,7 @@
 
             await updateChallanCounter(challanNo);
             lastChallanNumber = challanNo; // <-- DUPLICATE ID FIX
-            await saveChallanToFirestore(challanData);
+            await saveChallanToFirestore(challanData, newSkusToSave); // Pass new SKUs to save
           }
         } catch (error) {
           console.error("Error issuing challan:", error);
@@ -1402,7 +1816,8 @@
               await updateDoc(challanDocRef, { status: challanStatus, receivedItems: newReceivedItems });
 
             } else { // Manual GRN
-              const vendorName = document.getElementById('vendorNameGRN').value.trim();
+              const vendorId = document.getElementById('vendorNameGRNSelect').value.trim(); // Get vendor ID
+              const vendorName = allVendors.find(v => v.id === vendorId)?.name || "Unknown"; // Get name from ID
               const date = document.getElementById('grnDate').value;
               const receivingChallanNo = document.getElementById('receivingChallanNoManual').value.trim();
               const items = [];
@@ -1436,7 +1851,7 @@
 
               grnData = {
                 grnNo: generateNextGrnNumber(lastGrnNumber),
-                vendorName,
+                vendorName, // Save name
                 date,
                 challanRefNo: null, // No internal challan ref
                 receivingChallanNo: receivingChallanNo, // Vendor's challan no
@@ -1485,13 +1900,73 @@
       });
     }
 
+    // Sorting setup
+    function setupSorting() {
+      document.querySelectorAll('#challanRecordsTable th[data-sortable="true"]').forEach(th => {
+        th.addEventListener('click', () => {
+          const column = th.dataset.column;
+          let direction = 'desc';
+          if (challanSort.column === column && challanSort.direction === 'desc') {
+            direction = 'asc';
+          } else if (challanSort.column === column && challanSort.direction === 'asc') {
+            direction = 'desc';
+          }
+          challanSort = { column, direction };
+          applyFiltersAndRender();
+          updateSortIndicators(challanSort, 'challanRecordsTable');
+        });
+      });
+
+      document.querySelectorAll('#grnRecordsTable th[data-sortable="true"]').forEach(th => {
+        th.addEventListener('click', () => {
+          const column = th.dataset.column;
+          let direction = 'desc';
+          if (grnSort.column === column && grnSort.direction === 'desc') {
+            direction = 'asc';
+          } else if (grnSort.column === column && grnSort.direction === 'asc') {
+            direction = 'desc';
+          }
+          grnSort = { column, direction };
+          applyFiltersAndRender();
+          updateSortIndicators(grnSort, 'grnRecordsTable');
+        });
+      });
+
+      // SKU Master Sort
+      document.querySelectorAll('#skuMasterTable th[data-sortable="true"]').forEach(th => {
+        th.addEventListener('click', () => {
+          const column = th.dataset.column;
+          let direction = 'asc';
+          if (skuSort.column === column && skuSort.direction === 'asc') {
+            direction = 'desc';
+          } else if (skuSort.column === column && skuSort.direction === 'desc') {
+            direction = 'asc';
+          }
+          skuSort = { column, direction };
+          renderSkuMasterTable(); // Re-render SKU table with new sort
+          updateSortIndicators(skuSort, 'skuMasterTable');
+        });
+      });
+    }
+
+    // Show sort arrows
+    function updateSortIndicators(sort, tableId) {
+      document.querySelectorAll(`#${tableId} th[data-sortable="true"]`).forEach(th => {
+        th.innerHTML = th.innerHTML.replace(' 🔼', '').replace(' 🔽', '');
+        if (th.dataset.column === sort.column) {
+          th.innerHTML += sort.direction === 'asc' ? ' 🔼' : ' 🔽';
+        }
+      });
+    }
+
     function applyFiltersAndRender() {
       // Get filter values
       const dateFilter = document.getElementById('recordsDateFilter').value;
       const startDate = document.getElementById('startDateFilter').value;
       const endDate = document.getElementById('endDateFilter').value;
       const statusFilter = document.getElementById('statusFilter').value;
-      const vendorFilter = document.getElementById('recordsVendorFilter').value.toLowerCase();
+      const vendorIdFilter = document.getElementById('recordsVendorFilterSelect').value; // Get vendor ID
+      const vendorNameFilter = allVendors.find(v => v.id === vendorIdFilter)?.name; // Get name
       const skuFilter = document.getElementById('recordsSkuFilter').value.toLowerCase();
 
       // Date filtering logic
@@ -1517,7 +1992,7 @@
       // Filter challans
       let filteredChallans = allChallans.filter(record => {
         const dateMatch = isDateInRange(record.date);
-        const vendorMatch = !vendorFilter || record.vendorName.toLowerCase().includes(vendorFilter);
+        const vendorMatch = vendorIdFilter === 'all' || record.vendorName === vendorNameFilter; // Filter by name
         const skuMatch = !skuFilter || record.items.some(item => item.sku.toLowerCase().includes(skuFilter));
         const statusMatch = statusFilter === 'all' || (record.status && record.status.toLowerCase().replace(' ', '_') === statusFilter);
         return dateMatch && vendorMatch && skuMatch && statusMatch;
@@ -1526,10 +2001,54 @@
       // Filter GRNs
       let filteredGrns = allGrns.filter(record => {
         const dateMatch = isDateInRange(record.date);
-        const vendorMatch = !vendorFilter || record.vendorName.toLowerCase().includes(vendorFilter);
+        const vendorMatch = vendorIdFilter === 'all' || record.vendorName === vendorNameFilter; // Filter by name
         const skuMatch = !skuFilter || record.items.some(item => item.sku.toLowerCase().includes(skuFilter));
         return dateMatch && vendorMatch && skuMatch;
       });
+
+      // Apply sorting
+      if (challanSort.column) {
+        filteredChallans.sort((a, b) => {
+          let aVal = a[challanSort.column];
+          let bVal = b[challanSort.column];
+          if (challanSort.column === 'qtyIssued' || challanSort.column === 'qtyReceived') {
+            aVal = challanSort.column === 'qtyIssued' ?
+              a.items.reduce((sum, item) => sum + Object.values(item.sizes).reduce((s, q) => s + q, 0), 0) :
+              (a.receivedItems || []).reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+            bVal = challanSort.column === 'qtyIssued' ?
+              b.items.reduce((sum, item) => sum + Object.values(item.sizes).reduce((s, q) => s + q, 0), 0) :
+              (b.receivedItems || []).reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+          }
+          if (challanSort.column === 'date' || challanSort.column === 'completionDate') {
+            aVal = aVal === 'N/A' ? 0 : new Date(aVal);
+            bVal = bVal === 'N/A' ? 0 : new Date(bVal);
+          }
+
+          if (aVal < bVal) return challanSort.direction === 'asc' ? -1 : 1;
+          if (aVal > bVal) return challanSort.direction === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
+      if (grnSort.column) {
+        filteredGrns.sort((a, b) => {
+          let aVal = a[grnSort.column];
+          let bVal = b[grnSort.column];
+          if (grnSort.column === 'totalQty') {
+            aVal = a.items.reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+            bVal = b.items.reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+          }
+          if (grnSort.column === 'date') {
+            aVal = new Date(a.date);
+            bVal = new Date(b.date);
+          }
+
+          if (aVal < bVal) return grnSort.direction === 'asc' ? -1 : 1;
+          if (aVal > bVal) return grnSort.direction === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
 
       // Update stats, vendor pending, and render tables
       updateStats(filteredChallans, filteredGrns);
@@ -1603,10 +2122,8 @@
       const tableBody = document.getElementById('challanRecordsTableBody');
       tableBody.innerHTML = '';
 
-      challans.sort((a, b) => new Date(b.date) - new Date(a.date));
-
       if (challans.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="11" class="text-center">No records found for the selected filters.</td></tr>'; // Colspan updated
+        tableBody.innerHTML = '<tr><td colspan="11" class="text-center">No records found for the selected filters.</td></tr>';
         return;
       }
 
@@ -1624,6 +2141,9 @@
             completionDate = relevantGrns[0].date;
           }
         }
+        record.completionDate = completionDate; // Add for sorting
+        record.qtyIssued = totalIssuedQty;
+        record.qtyReceived = totalReceivedQty;
 
         let statusBadge = 'bg-secondary';
         if (record.status === 'Completed') {
@@ -1641,33 +2161,35 @@
 
         let actionButtons = '';
         if (record.status === 'Completed') {
-          actionButtons = `<button class="btn btn-sm btn-primary consolidate-grn-btn" data-id="${record.id}" title="Create one final GRN and delete all previous partial GRNs for this challan.">Consolidate GRN</button>`;
+          actionButtons = `<button class="btn btn-sm btn-primary consolidate-grn-btn" data-id="${record.id}" title="Consolidate GRN">Consolidate</button>`;
         } else {
-          actionButtons = `<button class="btn btn-sm btn-success receive-full-btn" data-id="${record.id}" title="Receive all remaining items and mark challan as completed.">Receive Full</button>`;
+          actionButtons = `<button class="btn btn-sm btn-success receive-full-btn" data-id="${record.id}" title="Receive all remaining items">Rec. Full</button>`;
         }
 
         const row = document.createElement('tr');
         row.dataset.id = record.id;
         row.dataset.type = 'challan';
         row.innerHTML = `
-                    <td>${record.challanNo}</td>
-                    <td>${record.issueChallanNo || 'N/A'}</td> 
-                    <td>${record.vendorName}</td>
-                    <td>${record.date}</td>
-                    <td>${completionDate}</td>
-                    <td>${record.items.length}</td>
-                    <td class="sku-cell" title="${skus}">${skus}</td>
-                    <td>${totalIssuedQty}</td>
-                    <td>${totalReceivedQty}</td>
-                    <td>${statusHtml}</td>
-                    <td class="text-nowrap">
-                        ${actionButtons}
-                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="challan" data-with-rate="false">Print</button>
-                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="challan" data-with-rate="true">Print w/ Rate</button>
-                        <button class="btn btn-sm btn-warning edit-btn" data-id="${record.id}" data-type="challan">Edit</button>
-                        <button class="btn btn-sm btn-danger delete-btn" data-id="${record.id}" data-type="challan">Delete</button>
-                    </td>
-                `;
+                        <td>${record.challanNo}</td>
+                        <td>${record.issueChallanNo || 'N/A'}</td> 
+                        <td>${record.vendorName}</td>
+                        <td>${record.date}</td>
+                        <td>${completionDate}</td>
+                        <td>${record.items.length}</td>
+                        <td class="sku-cell" title="${skus}">${skus}</td>
+                        <td>${totalIssuedQty}</td>
+                        <td>${totalReceivedQty}</td>
+                        <td>${statusHtml}</td>
+                        <td>
+                          <div class="action-btn-group">
+                            ${actionButtons}
+                            <button class="btn btn-sm btn-info text-white print-btn btn-icon" data-id="${record.id}" data-type="challan" data-with-rate="false" title="Print"><i class="bi bi-printer"></i></button>
+                            <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="challan" data-with-rate="true" title="Print with Rate">Print (Rate)</button>
+                            <button class="btn btn-sm btn-warning edit-btn btn-icon" data-id="${record.id}" data-type="challan" title="Edit"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-danger delete-btn btn-icon" data-id="${record.id}" data-type="challan" title="Delete"><i class="bi bi-trash"></i></button>
+                          </div>
+                        </td>
+                    `;
         tableBody.appendChild(row);
       });
     }
@@ -1676,10 +2198,8 @@
       const tableBody = document.getElementById('grnRecordsTableBody');
       tableBody.innerHTML = '';
 
-      grns.sort((a, b) => new Date(b.date) - new Date(a.date));
-
       if (grns.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="9" class="text-center">No records found for the selected filters.</td></tr>'; // Colspan updated
+        tableBody.innerHTML = '<tr><td colspan="9" class="text-center">No records found for the selected filters.</td></tr>';
         return;
       }
 
@@ -1688,24 +2208,27 @@
         row.dataset.id = record.id;
         row.dataset.type = 'grn';
         const totalQty = record.items.reduce((sum, item) => sum + Object.values(item.receivedSizes).reduce((s, q) => s + q, 0), 0);
+        record.totalQty = totalQty; // Add for sorting
         const skus = [...new Set(record.items.map(item => item.sku))].join(', ');
 
         row.innerHTML = `
-                    <td>${record.grnNo}</td>
-                    <td>${record.challanRefNo || 'N/A'}</td>
-                    <td>${record.receivingChallanNo || 'N/A'}</td>
-                    <td>${record.vendorName}</td>
-                    <td>${record.date}</td>
-                    <td>${record.items.length}</td>
-                    <td class="sku-cell" title="${skus}">${skus}</td>
-                    <td>${totalQty}</td>
-                    <td>
-                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="grn" data-with-rate="false">Print</button>
-                        <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="grn" data-with-rate="true">Print with Rate</button>
-                        <button class="btn btn-sm btn-warning edit-btn" data-id="${record.id}" data-type="grn">Edit</button>
-                        <button class="btn btn-sm btn-danger delete-btn" data-id="${record.id}" data-type="grn">Delete</button>
-                    </td>
-                `;
+                        <td>${record.grnNo}</td>
+                        <td>${record.challanRefNo || 'N/A'}</td>
+                        <td>${record.receivingChallanNo || 'N/A'}</td>
+                        <td>${record.vendorName}</td>
+                        <td>${record.date}</td>
+                        <td>${record.items.length}</td>
+                        <td class="sku-cell" title="${skus}">${skus}</td>
+                        <td>${totalQty}</td>
+                        <td>
+                          <div class="action-btn-group">
+                            <button class="btn btn-sm btn-info text-white print-btn btn-icon" data-id="${record.id}" data-type="grn" data-with-rate="false" title="Print"><i class="bi bi-printer"></i></button>
+                            <button class="btn btn-sm btn-info text-white print-btn" data-id="${record.id}" data-type="grn" data-with-rate="true" title="Print with Rate">Print (Rate)</button>
+                            <button class="btn btn-sm btn-warning edit-btn btn-icon" data-id="${record.id}" data-type="grn" title="Edit"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-danger delete-btn btn-icon" data-id="${record.id}" data-type="grn" title="Delete"><i class="bi bi-trash"></i></button>
+                          </div>
+                        </td>
+                    `;
         tableBody.appendChild(row);
       });
     }
@@ -1904,19 +2427,19 @@
                 });
               });
               trackerHtml += `
-                            <div class="card mb-3">
-                                <div class="card-header bg-light">
-                                    <strong>GRN: ${grn.grnNo}</strong> (Received on: ${grn.date})
-                                    <br>
-                                    <small>Vendor Challan: ${grn.receivingChallanNo || 'N/A'}</small>
-                                </div>
-                                <div class="card-body p-2">
-                                    <table class="table table-sm table-striped mb-0">
-                                        <thead><tr><th>SKU</th><th>Size</th><th>Qty Received</th></tr></thead>
-                                        <tbody>${grnItemDetails}</tbody>
-                                    </table>
-                                </div>
-                            </div>`;
+                                <div class="card mb-3">
+                                    <div class="card-header bg-light">
+                                        <strong>GRN: ${grn.grnNo}</strong> (Received on: ${grn.date})
+                                        <br>
+                                        <small>Vendor Challan: ${grn.receivingChallanNo || 'N/A'}</small>
+                                    </div>
+                                    <div class="card-body p-2">
+                                        <table class="table table-sm table-striped mb-0">
+                                            <thead><tr><th>SKU</th><th>Size</th><th>Qty Received</th></tr></thead>
+                                            <tbody>${grnItemDetails}</tbody>
+                                        </table>
+                                    </div>
+                                </div>`;
             });
           }
           contentHtml = summaryTable + trackerHtml;
@@ -1942,21 +2465,19 @@
       }
     }
 
-    // NEW: Function to populate the export modal
     function populateExportModal() {
-      const vendorSet = new Set(allChallans.map(c => c.vendorName));
       const vendorListDiv = document.getElementById('exportVendorList');
       vendorListDiv.innerHTML = '';
-      vendorSet.forEach(vendor => {
-        const vendorId = `vendor_${vendor.replace(/[^a-zA-Z0-9]/g, '_')}`;
+      allVendors.sort((a, b) => a.name.localeCompare(b.name)).forEach(vendor => {
+        const vendorId = `vendor_${vendor.id}`;
         vendorListDiv.innerHTML += `
-            <div class="form-check">
-                <input class="form-check-input vendor-check" type="checkbox" value="${vendor}" id="${vendorId}" checked>
-                <label class="form-check-label" for="${vendorId}">${vendor}</label>
-            </div>
-        `;
+                <div class="form-check">
+                    <input class="form-check-input vendor-check" type="checkbox" value="${vendor.name}" id="${vendorId}" checked>
+                    <label class="form-check-label" for="${vendorId}">${vendor.name}</label>
+                </div>
+            `;
       });
-      
+
       const checkAllVendors = document.getElementById('checkAllVendors');
       const vendorCheckboxes = document.querySelectorAll('.vendor-check');
 
@@ -1966,7 +2487,7 @@
           chk.disabled = e.target.checked;
         });
       };
-      
+
       vendorCheckboxes.forEach(chk => {
         chk.onchange = () => {
           if (!chk.checked) {
@@ -1982,16 +2503,15 @@
       checkAllVendors.dispatchEvent(new Event('change'));
     }
 
-    // NEW: Function to generate the detailed CSV export
     function generateDetailedCSV() {
       showLoading();
       try {
         const startDate = document.getElementById('exportStartDate').value;
         const endDate = document.getElementById('exportEndDate').value;
-        
+
         const selectedVendors = [];
         if (document.getElementById('checkAllVendors').checked) {
-          allChallans.forEach(c => selectedVendors.push(c.vendorName));
+          allVendors.forEach(v => selectedVendors.push(v.name));
         } else {
           document.querySelectorAll('.vendor-check:checked').forEach(chk => {
             selectedVendors.push(chk.value);
@@ -2038,7 +2558,7 @@
                   qtyReceived = challan.receivedItems[itemIndex].receivedSizes[size] || 0;
                 }
                 const qtyPending = qtyIssued - qtyReceived;
-                
+
                 const row = [
                   challan.challanNo,
                   challan.issueChallanNo || 'N/A',
@@ -2079,38 +2599,368 @@
       }
     }
 
+    // --- SKU MASTER FUNCTIONS ---
+
+    function initSkuMaster() {
+      // Modal Show/Hide Logic
+      document.getElementById('addNewSkuBtn').addEventListener('click', () => {
+        document.getElementById('skuMasterModalLabel').textContent = 'Add New SKU';
+        document.getElementById('skuMasterDocId').value = '';
+        document.getElementById('skuMasterSKU').value = '';
+        document.getElementById('skuMasterColor').value = '';
+        document.getElementById('skuMasterType').value = '';
+        document.getElementById('skuMasterSKU').disabled = false;
+        document.getElementById('skuMasterColor').disabled = false;
+      });
+
+      // Save/Update SKU Base
+      document.getElementById('saveSkuMasterBtn').addEventListener('click', async () => {
+        const docId = document.getElementById('skuMasterDocId').value;
+        const sku = document.getElementById('skuMasterSKU').value.toUpperCase().trim();
+        const color = document.getElementById('skuMasterColor').value.toUpperCase().trim();
+        const type = document.getElementById('skuMasterType').value.toUpperCase().trim();
+
+        if (!sku || !color || !type) {
+          alert("Please fill in all fields (SKU, Color, Type).");
+          return;
+        }
+
+        const newDocId = `${sku}_${color}`; // This is the doc ID
+        const data = { sku, color, type };
+        const docRef = doc(db, `/artifacts/${appId}/public/data/skuMaster/${docId || newDocId}`);
+
+        try {
+          await setDoc(docRef, data, { merge: true }); // setDoc with merge will create or update
+          alert(`SKU ${docId ? 'updated' : 'saved'} successfully!`);
+          skuMasterModal.hide();
+        } catch (e) {
+          console.error("Error saving SKU: ", e);
+          alert("Error saving SKU.");
+        }
+      });
+
+      // Delete SKU / Set Vendor Rate
+      document.getElementById('skuMasterTableBody').addEventListener('click', async (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+        const skuId = target.dataset.id; // This is the doc ID (SKU_COLOR)
+
+        if (target.classList.contains('set-vendor-rate-btn')) {
+          const vendorId = document.getElementById('skuMasterVendorSelect').value;
+          if (!vendorId) {
+            alert("Please select a vendor from the dropdown first.");
+            return;
+          }
+          const vendorName = allVendors.find(v => v.id === vendorId)?.name || "Unknown";
+          const sku = allSkuMaster.find(s => s.id === skuId);
+          const currentRate = (sku.vendorRates && sku.vendorRates[vendorId]) ? sku.vendorRates[vendorId] : 0;
+
+          const newRate = prompt(`Set rate for ${sku.sku} - ${sku.color} for ${vendorName}:`, currentRate);
+
+          if (newRate !== null) {
+            const rateValue = parseFloat(newRate) || 0;
+            try {
+              const docRef = doc(db, `/artifacts/${appId}/public/data/skuMaster/${skuId}`);
+              // Use dot notation to update a field in a map
+              await updateDoc(docRef, {
+                [`vendorRates.${vendorId}`]: rateValue
+              });
+              alert("Rate updated!");
+            } catch (e) {
+              console.error("Error updating rate: ", e);
+              alert("Could not update rate.");
+            }
+          }
+        } else if (target.classList.contains('edit-sku-btn')) {
+          const sku = allSkuMaster.find(s => s.id === skuId);
+          if (sku) {
+            document.getElementById('skuMasterModalLabel').textContent = 'Edit SKU Base';
+            document.getElementById('skuMasterDocId').value = sku.id;
+            document.getElementById('skuMasterSKU').value = sku.sku;
+            document.getElementById('skuMasterColor').value = sku.color;
+            document.getElementById('skuMasterType').value = sku.type;
+            document.getElementById('skuMasterSKU').disabled = true; // Cannot edit ID fields
+            document.getElementById('skuMasterColor').disabled = true;
+            skuMasterModal.show();
+          }
+        }
+        else if (target.classList.contains('delete-sku-btn')) {
+          if (confirm(`Are you sure you want to delete this SKU? This will remove all its vendor pricing. This cannot be undone.`)) {
+            try {
+              await deleteDoc(doc(db, `/artifacts/${appId}/public/data/skuMaster/${skuId}`));
+              alert("SKU deleted.");
+            } catch (e) {
+              console.error("Error deleting SKU: ", e);
+              alert("Error deleting SKU.");
+            }
+          }
+        }
+      });
+
+      // Filter
+      document.getElementById('skuMasterFilter').addEventListener('input', renderSkuMasterTable);
+      // Re-render table when vendor changes
+      document.getElementById('skuMasterVendorSelect').addEventListener('change', renderSkuMasterTable);
+
+
+      // Export
+      document.getElementById('exportSkuMasterBtn').addEventListener('click', () => {
+        // Export only base SKU data
+        const dataToExport = allSkuMaster.map(s => ({ sku: s.sku, color: s.color, type: s.type }));
+        const csvData = Papa.unparse(dataToExport);
+        const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.setAttribute("href", URL.createObjectURL(blob));
+        link.setAttribute("download", `sku_master_base_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+
+      // Import
+      document.getElementById('processImportBtn').addEventListener('click', () => {
+        const fileInput = document.getElementById('csvFileInput');
+        if (fileInput.files.length === 0) {
+          alert("Please select a file to import.");
+          return;
+        }
+        Papa.parse(fileInput.files[0], {
+          header: true,
+          skipEmptyLines: true,
+          complete: async (results) => {
+            const data = results.data;
+            if (!data.length || !data[0].sku || !data[0].color || !data[0].type) {
+              alert("Invalid CSV format. Please ensure headers are: sku, color, type");
+              return;
+            }
+
+            showLoading();
+            try {
+              const batch = writeBatch(db);
+              const skuMasterRef = getSkuMasterCollectionRef();
+              let count = 0;
+
+              data.forEach(row => {
+                const sku = row.sku.toUpperCase().trim();
+                const color = row.color.toUpperCase().trim();
+                if (sku && color) {
+                  const docId = `${sku}_${color}`;
+                  const docRef = doc(skuMasterRef, docId);
+                  // Import base data, but preserve existing vendorRates
+                  batch.set(docRef, {
+                    sku: sku,
+                    color: color,
+                    type: (row.type || '').toUpperCase().trim(),
+                  }, { merge: true }); // Merge ensures vendorRates is not overwritten
+                  count++;
+                }
+              });
+
+              await batch.commit();
+              alert(`Successfully imported/updated ${count} SKUs.`);
+              csvImportModal.hide();
+              fileInput.value = ''; // Reset file input
+            } catch (e) {
+              console.error("Error importing CSV: ", e);
+              alert("An error occurred during import.");
+            } finally {
+              hideLoading();
+            }
+          }
+        });
+      });
+    }
+
+    function renderSkuMasterTable() {
+      const vendorId = document.getElementById('skuMasterVendorSelect').value;
+      const vendor = allVendors.find(v => v.id === vendorId);
+      const header = document.getElementById('vendorRateHeader');
+
+      if (vendor) {
+        header.textContent = `Rate for ${vendor.name}`;
+      } else {
+        header.textContent = 'Vendor Rate';
+      }
+
+      const filterText = document.getElementById('skuMasterFilter').value.toLowerCase();
+      const tbody = document.getElementById('skuMasterTableBody');
+      tbody.innerHTML = '';
+
+      let filteredData = allSkuMaster.filter(s =>
+        s.sku.toLowerCase().includes(filterText) ||
+        s.color.toLowerCase().includes(filterText) ||
+        s.type.toLowerCase().includes(filterText)
+      );
+
+      // Sort
+      filteredData.sort((a, b) => {
+        let aVal, bVal;
+        if (skuSort.column === 'vendorRate') {
+          aVal = (a.vendorRates && a.vendorRates[vendorId]) ? a.vendorRates[vendorId] : -1;
+          bVal = (b.vendorRates && b.vendorRates[vendorId]) ? b.vendorRates[vendorId] : -1;
+        } else {
+          aVal = a[skuSort.column];
+          bVal = b[skuSort.column];
+        }
+
+        if (aVal < bVal) return skuSort.direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return skuSort.direction === 'asc' ? 1 : -1;
+        return 0;
+      });
+
+      if (filteredData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">No SKUs found.</td></tr>';
+        return;
+      }
+
+      filteredData.forEach(sku => {
+        const row = document.createElement('tr');
+        const currentRate = (sku.vendorRates && sku.vendorRates[vendorId]) ? sku.vendorRates[vendorId].toFixed(2) : "N/A";
+        row.innerHTML = `
+          <td>${sku.sku}</td>
+          <td>${sku.color}</td>
+          <td>${sku.type}</td>
+          <td>${currentRate}</td>
+          <td>
+            <div class="action-btn-group">
+              <button class="btn btn-sm btn-success set-vendor-rate-btn" data-id="${sku.id}" title="Set Rate for Selected Vendor" ${!vendorId ? 'disabled' : ''}>
+                <i class="bi bi-currency-dollar"></i> Set Rate
+              </button>
+              <button class="btn btn-sm btn-warning edit-sku-btn btn-icon" data-id="${sku.id}" title="Edit Base SKU"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-danger delete-sku-btn btn-icon" data-id="${sku.id}" title="Delete SKU"><i class="bi bi-trash"></i></button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function populateSkuDatalist() {
+      const datalist = document.getElementById('skuDatalist');
+      datalist.innerHTML = '';
+      const uniqueSkus = [...new Set(allSkuMaster.map(s => s.sku))];
+      uniqueSkus.sort().forEach(sku => {
+        datalist.innerHTML += `<option value="${sku}"></option>`;
+      });
+    }
+
+    // Modified Autocomplete to pull vendor-specific price
+    function setupAutocomplete() {
+      const container = document.getElementById('challanItemsContainer');
+
+      // Handle SKU input
+      container.addEventListener('input', (e) => {
+        if (e.target.classList.contains('item-sku')) {
+          const itemRow = e.target.closest('.item-row');
+          const colorDatalist = itemRow.querySelector('datalist');
+          const skuValue = e.target.value.toUpperCase();
+
+          colorDatalist.innerHTML = '';
+          const matchingColors = allSkuMaster
+            .filter(s => s.sku === skuValue)
+            .map(s => s.color);
+
+          [...new Set(matchingColors)].sort().forEach(color => {
+            colorDatalist.innerHTML += `<option value="${color}"></option>`;
+          });
+        }
+      });
+
+      // Handle Color input (this now triggers the price lookup)
+      container.addEventListener('change', (e) => {
+        if (e.target.classList.contains('item-color')) {
+          const itemRow = e.target.closest('.item-row');
+          const skuValue = itemRow.querySelector('.item-sku').value.toUpperCase();
+          const colorValue = e.target.value.toUpperCase();
+          const vendorId = document.getElementById('vendorNameChallanSelect').value;
+
+          if (!vendorId) {
+            alert("Please select a vendor first to auto-populate the rate.");
+            e.target.value = '';
+            return;
+          }
+
+          const match = allSkuMaster.find(s => s.sku === skuValue && s.color === colorValue);
+
+          if (match) {
+            itemRow.querySelector('.item-type').value = match.type;
+            const vendorRate = (match.vendorRates && match.vendorRates[vendorId]) ? match.vendorRates[vendorId] : 0;
+            itemRow.querySelector('.item-rate').value = vendorRate;
+            if (vendorRate === 0) {
+              console.warn(`No rate set for ${skuValue} - ${colorValue} for this vendor.`);
+            }
+          }
+        }
+      });
+    }
+
+
+    // --- END SKU MASTER FUNCTIONS ---
+
+
     window.onload = async () => {
       await authenticateUser();
       await getDocumentCounters();
       detailsModal = new bootstrap.Modal(document.getElementById('recordDetailsModal'));
-      exportModal = new bootstrap.Modal(document.getElementById('exportModal')); // Init export modal
+      exportModal = new bootstrap.Modal(document.getElementById('exportModal'));
+      vendorModal = new bootstrap.Modal(document.getElementById('vendorModal'));
+      skuMasterModal = new bootstrap.Modal(document.getElementById('skuMasterModal'));
+      csvImportModal = new bootstrap.Modal(document.getElementById('csvImportModal'));
+
       document.getElementById('challanNo').value = generateNextChallanNumber(lastChallanNumber);
       document.getElementById('challanDate').valueAsDate = new Date();
       document.getElementById('grnFromChallanDate').valueAsDate = new Date();
       document.getElementById('grnDate').valueAsDate = new Date();
       createItemForm(document.getElementById('challanItemsContainer'));
       setupListeners();
+      initVendorModal();
+      setupSorting();
+      initSkuMaster();
+      setupAutocomplete();
       fetchChallansForGRN();
+
+      // Vendor onSnapshot
+      onSnapshot(getVendorCollectionRef(), (snapshot) => {
+        allVendors = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderVendorList();
+        populateVendorDropdowns();
+        renderSkuMasterTable(); // Re-render SKU table in case vendor names updated
+      });
+
+      // SKU Master onSnapshot
+      onSnapshot(getSkuMasterCollectionRef(), (snapshot) => {
+        allSkuMaster = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderSkuMasterTable();
+        populateSkuDatalist();
+        updateSortIndicators(skuSort, 'skuMasterTable');
+      });
 
       onSnapshot(getChallanCollectionRef(), (snapshot) => {
         allChallans = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         applyFiltersAndRender();
+        updateSortIndicators(challanSort, 'challanRecordsTable'); // Maintain sort arrow
       });
       onSnapshot(getGrnCollectionRef(), (snapshot) => {
         allGrns = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         applyFiltersAndRender();
+        updateSortIndicators(grnSort, 'grnRecordsTable'); // Maintain sort arrow
       });
 
-      ['recordsVendorFilter', 'recordsSkuFilter', 'startDateFilter', 'endDateFilter'].forEach(id => {
+      ['recordsSkuFilter', 'startDateFilter', 'endDateFilter'].forEach(id => {
         document.getElementById(id).addEventListener('input', applyFiltersAndRender);
       });
-      ['recordsDateFilter', 'statusFilter'].forEach(id => {
+      ['recordsDateFilter', 'statusFilter', 'recordsVendorFilterSelect'].forEach(id => {
         document.getElementById(id).addEventListener('change', applyFiltersAndRender);
       });
 
       document.getElementById('recordsDateFilter').addEventListener('change', (e) => {
         document.getElementById('customDateRangeContainer').style.display = e.target.value === 'custom' ? 'block' : 'none';
       });
+
+      // Initial sort render
+      updateSortIndicators(challanSort, 'challanRecordsTable');
+      updateSortIndicators(grnSort, 'grnRecordsTable');
+      updateSortIndicators(skuSort, 'skuMasterTable');
     };
   </script>
 
